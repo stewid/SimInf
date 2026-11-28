@@ -232,12 +232,13 @@ if2_ldata <- function(model,
                       events,
                       obs_process,
                       data,
+                      theta,
                       proposals,
                       n_particles,
                       tspan,
                       cooling,
                       init_model,
-                      post_proposal) {
+                      post_perturbation) {
     n_tspan <- nrow(tspan)
     ess <- rep(NA_real_, n_tspan)
     loglik <- 0
@@ -274,47 +275,51 @@ if2_ldata <- function(model,
 
     ## Loop over time series.
     for (i in seq_len(n_tspan)) {
+        m <- model
+
         if (is.na(tspan[i, 1L])) {
-            model@tspan <- tspan[i, 2L]
+            m@tspan <- tspan[i, 2L]
         } else {
-            model@tspan <- tspan[i, 1:2]
+            m@tspan <- tspan[i, 1:2]
         }
 
         ## Initialise events for the interval.
         if (!is.null(events))
-            model@events <- events[[i]]
+            m@events <- events[[i]]
 
         ## Perturb the parameters for the coming interval.
         for (j in seq_len(nrow(proposals))) {
-            k <- proposals$parameter[j]
-            model@ldata[k, ] <- rnorm(n = ncol(model@ldata),
-                                      mean = model@ldata[k, ],
-                                      sd = cooling * proposals$rw_sd[j])
+            theta[j, ] <- rnorm(n = n_particles,
+                                mean = theta[j, ],
+                                sd = cooling * proposals$rw_sd[j])
+
+            m@ldata[proposals$parameter[j], ] <- switch(
+                proposals$transform[j],
+                "log" = exp(theta[j, ]),
+                "logit" = plogis(theta[j, ]),
+                theta[j, ])
         }
 
-        if (is.function(post_proposal)) {
-            m <- post_proposal(model)
+        if (is.function(post_perturbation)) {
+            m <- post_perturbation(m)
             if (!methods::is(m, "SimInf_model")) {
-                stop("'post_proposal' must return a 'SimInf_model' object.",
+                stop("'post_perturbation' must return a 'SimInf_model' object.",
                      call. = FALSE)
             }
 
-            ## Guard against 'post_proposal' changing the structure of
-            ## the model: each node in the expanded model is one
-            ## particle, so 'ldata' and 'gdata' must keep the
+            ## Guard against 'post_perturbation' changing the
+            ## structure of the model: each node in the expanded model
+            ## is one particle, so 'ldata' and 'gdata' must keep the
             ## dimensions of the expanded model.
             if (!identical(dim(m@ldata), dim(model@ldata)) ||
                 !identical(length(m@gdata), length(model@gdata))) {
-                stop("'post_proposal' must not change the dimensions ",
+                stop("'post_perturbation' must not change the dimensions ",
                      "of 'ldata' or 'gdata'.", call. = FALSE)
             }
-
-            model@gdata[] <- m@gdata
-            model@ldata[] <- m@ldata
         }
 
         ## Propagate the model.
-        x <- run(model)
+        x <- run(m)
         if (length(x@tspan) > 1L) {
             ## Extract the final state of each particle.
             x@tspan <- x@tspan[2L]
@@ -385,17 +390,17 @@ if2_ldata <- function(model,
         a <- .Call(SimInf_systematic_resampling, w)
 
         ## Carry the final state of the interval over to the next
-        ## interval, and let each particle inherit the state of its
-        ## resampled ancestor.
+        ## interval, and let each particle inherit the state and the
+        ## parameter value of its resampled ancestor.
         model@u0[] <- x@U
         model@u0[] <- model@u0[, a]
         model@v0[] <- x@V
         model@v0[] <- model@v0[, a]
-        model@ldata[] <- model@ldata[, a]
+        theta[] <- theta[, a]
     }
 
     list(ok = TRUE,
-         theta = model@ldata[proposals$parameter, , drop = FALSE],
+         theta = theta,
          loglik = loglik,
          ess = ess)
 }
