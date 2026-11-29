@@ -86,6 +86,63 @@ setMethod(
     }
 )
 
+##' Run a prepared particle model through one observation interval.
+##'
+##' Optionally apply the 'post_perturbation' callback to the model,
+##' then propagate it over the interval and extract the final state.
+##' The callback gives the modeller an opportunity to make any
+##' per-interval adjustments to the model, such as recalculating a
+##' transmission kernel, before the model is propagated. The callback
+##' is called with the prepared model and must return a 'SimInf_model'
+##' object with the same structure: the dimensions of 'ldata' and the
+##' length of 'gdata' must not change, since the per-particle states
+##' and parameters are indexed positionally against the structure of
+##' the template model.
+##' @param m The prepared 'SimInf_model' object to propagate: a single
+##'     particle (if2_gdata) or the expanded model with one node per
+##'     particle (if2_ldata), with the states and perturbed parameter
+##'     values for the coming interval already assigned.
+##' @param model The template 'SimInf_model' object, only used to
+##'     validate that 'post_perturbation' does not change the
+##'     structure of the model.
+##' @param post_perturbation Optional callback, called with 'm' after
+##'     the parameter values for the coming interval have been
+##'     assigned. Writes to the parameter rows or elements of 'm'
+##'     affect the simulation of the current interval only, and are
+##'     not reflected in the recorded parameter swarm ('theta').
+##' @return The propagated model 'x' with the state at the last time
+##'     point in 'tspan': if the interval spans two time points,
+##'     'tspan', 'U' and 'V' are sliced to the final time point.
+##' @noRd
+if2_run_interval <- function(m, model, post_perturbation) {
+    if (is.function(post_perturbation)) {
+        m <- post_perturbation(m)
+        if (!methods::is(m, "SimInf_model")) {
+            stop("'post_perturbation' must return a 'SimInf_model' object.",
+                 call. = FALSE)
+        }
+
+        ## Guard against 'post_perturbation' changing the
+        ## structure of the model.
+        if (!identical(dim(m@ldata), dim(model@ldata)) ||
+            !identical(length(m@gdata), length(model@gdata))) {
+            stop("'post_perturbation' must not change the dimensions ",
+                 "of 'ldata' or 'gdata'.", call. = FALSE)
+        }
+    }
+
+    ## Propagate the model.
+    x <- run(m)
+    if (length(x@tspan) > 1L) {
+        ## Extract the final state of each particle.
+        x@tspan <- x@tspan[2L]
+        x@U <- x@U[, 2L, drop = FALSE]
+        x@V <- x@V[, 2L, drop = FALSE]
+    }
+
+    x
+}
+
 ##' Run iterated filtering on a model.
 ##' @noRd
 if2_gdata <- function(model,
@@ -175,32 +232,8 @@ if2_gdata <- function(model,
                     theta[j, p])
             }
 
-            if (is.function(post_perturbation)) {
-                m <- post_perturbation(m)
-                if (!methods::is(m, "SimInf_model")) {
-                    stop("'post_perturbation' must return a 'SimInf_model' object.",
-                         call. = FALSE)
-                }
-
-                ## Guard against 'post_perturbation' changing the
-                ## structure of the model.
-                if (!identical(dim(m@ldata), dim(model@ldata)) ||
-                    !identical(length(m@gdata), length(model@gdata))) {
-                    stop("'post_perturbation' must not change the dimensions ",
-                         "of 'ldata' or 'gdata'.", call. = FALSE)
-                }
-            }
-
-            ## Propagate the model.
-            x <- run(m)
-            if (length(x@tspan) > 1L) {
-                ## Extract the final state of each particle.
-                x@tspan <- x@tspan[2L]
-                x@U <- x@U[, 2L, drop = FALSE]
-                x@V <- x@V[, 2L, drop = FALSE]
-            }
-
-            ## Set the weight for the particle.
+            ## Propagate and set the weight for the particle.
+            x <- if2_run_interval(m, model, post_perturbation)
             w[p] <- obs_process(x, data[[i]])
 
             ## Save the final state of the particle.
@@ -337,34 +370,8 @@ if2_ldata <- function(model,
                 theta[j, ])
         }
 
-        if (is.function(post_perturbation)) {
-            m <- post_perturbation(m)
-            if (!methods::is(m, "SimInf_model")) {
-                stop("'post_perturbation' must return a 'SimInf_model' object.",
-                     call. = FALSE)
-            }
-
-            ## Guard against 'post_perturbation' changing the
-            ## structure of the model: each node in the expanded model
-            ## is one particle, so 'ldata' and 'gdata' must keep the
-            ## dimensions of the expanded model.
-            if (!identical(dim(m@ldata), dim(model@ldata)) ||
-                !identical(length(m@gdata), length(model@gdata))) {
-                stop("'post_perturbation' must not change the dimensions ",
-                     "of 'ldata' or 'gdata'.", call. = FALSE)
-            }
-        }
-
-        ## Propagate the model.
-        x <- run(m)
-        if (length(x@tspan) > 1L) {
-            ## Extract the final state of each particle.
-            x@tspan <- x@tspan[2L]
-            x@U <- x@U[, 2L, drop = FALSE]
-            x@V <- x@V[, 2L, drop = FALSE]
-        }
-
-        ## Set the weight for the particles.
+        ## Propagate and set the weight for the particles.
+        x <- if2_run_interval(m, model, post_perturbation)
         if (is.function(obs_process)) {
             w <- obs_process(x, data[[i]])
         } else {
