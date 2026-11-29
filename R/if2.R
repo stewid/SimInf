@@ -143,6 +143,54 @@ if2_run_interval <- function(m, model, post_perturbation) {
     x
 }
 
+##' Process the particle weights for one interval
+##'
+##' Validate, normalise and resample the particle weights for one
+##' interval of the iterated filtering. The observation process must
+##' return a numeric vector with one entry per particle. -Inf is a
+##' valid outcome: the observation is impossible under that particle,
+##' and the weight normalisation assigns it zero weight. +Inf/NA/NaN
+##' are invalid. Returns NULL to signal a degenerate swarm, in which
+##' case the caller must abort the iteration.
+##' @param w The log-weights, one entry per particle.
+##' @param n_particles The number of particles.
+##' @return A list with the log-likelihood contribution, the effective
+##'     sample size and the ancestor indices from the systematic
+##'     resampling, or NULL if all particles have -Inf weight.
+##' @noRd
+if2_normalise_weights <- function(w, n_particles) {
+    if (!identical(length(w), n_particles) ||
+        !is.vector(w, "numeric")) {
+        stop("Invalid observation process: weights must be ",
+             "a numeric vector of length 'n_particles'.",
+             call. = FALSE)
+    }
+
+    if (anyNA(w)) {
+        stop("Invalid observation process: weights must not be NA or NaN.",
+             call. = FALSE)
+    }
+
+    if (any(w == Inf)) {
+        stop("Invalid observation process: weights must not be +Inf.",
+             call. = FALSE)
+    }
+
+    max_w <- max(w)
+    if (!is.finite(max_w)) {
+        ## Signal a degenerate swarm to the caller.
+        return(NULL)
+    }
+
+    w <- exp(w - max_w)
+    sum_w <- sum(w)
+    w <- w / sum_w
+
+    list(loglik = max_w + log(sum_w) - log(n_particles),
+         ess = 1 / sum(w^2),
+         ancestor = .Call(SimInf_systematic_resampling, w))
+}
+
 ##' Run iterated filtering on a model.
 ##' @noRd
 if2_gdata <- function(model,
@@ -241,53 +289,23 @@ if2_gdata <- function(model,
             V[, p] <- as.numeric(x@V)
         }
 
-        ## The observation process must return a numeric vector with
-        ## one entry per particle. -Inf is a valid outcome: the
-        ## observation is impossible under that particle, and the
-        ## weight normalisation assigns it zero weight. +Inf/NA/NaN
-        ## are invalid.
-        if (!identical(length(w), n_particles) ||
-            !is.vector(w, "numeric")) {
-            stop("Invalid observation process: weights must be ",
-                 "a numeric vector of length 'n_particles'.",
-                 call. = FALSE)
-        }
-        if (anyNA(w)) {
-            stop("Invalid observation process: weights must not be NA or NaN.",
-                 call. = FALSE)
-        }
-        if (any(w == Inf)) {
-            stop("Invalid observation process: weights must not be +Inf.",
-                 call. = FALSE)
-        }
-
-        max_w <- max(w)
-        if (!is.finite(max_w)) {
+        out <- if2_normalise_weights(w, n_particles)
+        if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
                         theta = theta,
                         loglik = NA_real_,
                         ess = ess))
         }
-
-        w <- exp(w - max_w)
-        sum_w <- sum(w)
-        loglik <- loglik + max_w + log(sum_w) - log(n_particles)
-        w <- w / sum_w
-        ess[i] <- 1 / sum(w^2)
-
-        ## Systematic resampling. Sample the ancestor indices for the
-        ## next generation of particles from the normalised
-        ## weights. At the last interval, the indices are used to
-        ## sample the returned swarm from the normalised weights.
-        a <- .Call(SimInf_systematic_resampling, w)
+        loglik <- loglik + out$loglik
+        ess[i] <- out$ess
 
         ## Carry the final state of the interval over to the next
         ## interval, and let each particle inherit the state and the
         ## parameter value of its resampled ancestor.
-        U[] <- U[, a]
-        V[] <- V[, a]
-        theta[] <- theta[, a]
+        U[] <- U[, out$ancestor]
+        V[] <- V[, out$ancestor]
+        theta[] <- theta[, out$ancestor]
     }
 
     list(ok = TRUE,
@@ -393,55 +411,25 @@ if2_ldata <- function(model,
             w <- evalq(eval(parse(text = expr)), envir = e)
         }
 
-        ## The observation process must return a numeric vector with
-        ## one entry per particle. -Inf is a valid outcome: the
-        ## observation is impossible under that particle, and the
-        ## weight normalisation assigns it zero weight. +Inf/NA/NaN
-        ## are invalid.
-        if (!identical(length(w), n_particles) ||
-            !is.vector(w, "numeric")) {
-            stop("Invalid observation process: weights must be ",
-                 "a numeric vector of length 'n_particles'.",
-                 call. = FALSE)
-        }
-        if (anyNA(w)) {
-            stop("Invalid observation process: weights must not be NA or NaN.",
-                 call. = FALSE)
-        }
-        if (any(w == Inf)) {
-            stop("Invalid observation process: weights must not be +Inf.",
-                 call. = FALSE)
-        }
-
-        max_w <- max(w)
-        if (!is.finite(max_w)) {
+        out <- if2_normalise_weights(w, n_particles)
+        if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
                         theta = theta,
                         loglik = NA_real_,
                         ess = ess))
         }
-
-        w <- exp(w - max_w)
-        sum_w <- sum(w)
-        loglik <- loglik + max_w + log(sum_w) - log(n_particles)
-        w <- w / sum_w
-        ess[i] <- 1 / sum(w^2)
-
-        ## Systematic resampling. Sample the ancestor indices for the
-        ## next generation of particles from the normalised
-        ## weights. At the last interval, the indices are used to
-        ## sample the returned swarm from the normalised weights.
-        a <- .Call(SimInf_systematic_resampling, w)
+        loglik <- loglik + out$loglik
+        ess[i] <- out$ess
 
         ## Carry the final state of the interval over to the next
         ## interval, and let each particle inherit the state and the
         ## parameter value of its resampled ancestor.
         model@u0[] <- x@U
-        model@u0[] <- model@u0[, a]
+        model@u0[] <- model@u0[, out$ancestor]
         model@v0[] <- x@V
-        model@v0[] <- model@v0[, a]
-        theta[] <- theta[, a]
+        model@v0[] <- model@v0[, out$ancestor]
+        theta[] <- theta[, out$ancestor]
     }
 
     list(ok = TRUE,
