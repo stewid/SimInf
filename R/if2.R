@@ -92,11 +92,13 @@ if2_gdata <- function(model,
                       events,
                       obs_process,
                       data,
+                      theta,
+                      proposals,
                       n_particles,
                       tspan,
                       cooling,
                       init_model,
-                      post_particle) {
+                      post_perturbation) {
     n_tspan <- nrow(tspan)
     ess <- rep(NA_real_, n_tspan)
     loglik <- 0
@@ -137,10 +139,6 @@ if2_gdata <- function(model,
         }
     }
 
-    ## Ancestor indices for the resampling. At the first interval,
-    ## every particle is its own ancestor.
-    a <- seq_len(n_particles)
-
     ## Loop over time series.
     for (i in seq_len(n_tspan)) {
         if (is.na(tspan[i, 1L])) {
@@ -153,15 +151,48 @@ if2_gdata <- function(model,
         if (!is.null(events))
             model@events <- events[[i]]
 
+        ## Perturb the parameters for the coming interval.
+        for (j in seq_len(nrow(proposals))) {
+            theta[j, ] <- rnorm(n = n_particles,
+                                mean = theta[j, ],
+                                sd = cooling * proposals$rw_sd[j])
+        }
+
         ## Loop over the particles.
         w <- numeric(n_particles)
         for (p in seq_len(n_particles)) {
             ## Initialise the model.
-            model@u0[] <- U[, p]
-            model@v0[] <- V[, p]
+            m <- model
+            m@u0[] <- U[, p]
+            m@v0[] <- V[, p]
+
+            ## Assign the perturbed parameters for the particle.
+            for (j in seq_len(nrow(proposals))) {
+                m@gdata[proposals$parameter[j]] <- switch(
+                    proposals$transform[j],
+                    "log" = exp(theta[j, p]),
+                    "logit" = plogis(theta[j, p]),
+                    theta[j, p])
+            }
+
+            if (is.function(post_perturbation)) {
+                m <- post_perturbation(m)
+                if (!methods::is(m, "SimInf_model")) {
+                    stop("'post_perturbation' must return a 'SimInf_model' object.",
+                         call. = FALSE)
+                }
+
+                ## Guard against 'post_perturbation' changing the
+                ## structure of the model.
+                if (!identical(dim(m@ldata), dim(model@ldata)) ||
+                    !identical(length(m@gdata), length(model@gdata))) {
+                    stop("'post_perturbation' must not change the dimensions ",
+                         "of 'ldata' or 'gdata'.", call. = FALSE)
+                }
+            }
 
             ## Propagate the model.
-            x <- run(model)
+            x <- run(m)
             if (length(x@tspan) > 1L) {
                 ## Extract the final state of each particle.
                 x@tspan <- x@tspan[2L]
@@ -169,41 +200,39 @@ if2_gdata <- function(model,
                 x@V <- x@V[, 2L, drop = FALSE]
             }
 
+            ## Set the weight for the particle.
+            w[p] <- obs_process(x, data[[i]])
+
             ## Save the final state of the particle.
             U[, p] <- as.integer(x@U)
             V[, p] <- as.numeric(x@V)
+        }
 
-            ## Set the weight for the particle.
-            w_particle <- obs_process(x, data[[i]])
-
-            ## The observation process must return a numeric vector of
-            ## length 1. -Inf is a valid outcome: the observation is
-            ## impossible under that particle, and the weight
-            ## normalisation assigns it zero weight. +Inf/NA/NaN are
-            ## invalid.
-            if (!identical(length(w_particle), 1L) ||
-                !is.vector(w_particle, "numeric")) {
-                stop("Invalid observation process: weights must be ",
-                     "a numeric vector of length 1.",
-                     call. = FALSE)
-            }
-            if (anyNA(w_particle)) {
-                stop("Invalid observation process: weights must not be ",
-                     "NA or NaN.",
-                     call. = FALSE)
-            }
-            if (any(w_particle == Inf)) {
-                stop("Invalid observation process: weights must not be +Inf.",
-                     call. = FALSE)
-            }
-
-            w[p] <- w_particle
+        ## The observation process must return a numeric vector with
+        ## one entry per particle. -Inf is a valid outcome: the
+        ## observation is impossible under that particle, and the
+        ## weight normalisation assigns it zero weight. +Inf/NA/NaN
+        ## are invalid.
+        if (!identical(length(w), n_particles) ||
+            !is.vector(w, "numeric")) {
+            stop("Invalid observation process: weights must be ",
+                 "a numeric vector of length 'n_particles'.",
+                 call. = FALSE)
+        }
+        if (anyNA(w)) {
+            stop("Invalid observation process: weights must not be NA or NaN.",
+                 call. = FALSE)
+        }
+        if (any(w == Inf)) {
+            stop("Invalid observation process: weights must not be +Inf.",
+                 call. = FALSE)
         }
 
         max_w <- max(w)
         if (!is.finite(max_w)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
+                        theta = theta,
                         loglik = NA_real_,
                         ess = ess))
         }
@@ -219,9 +248,17 @@ if2_gdata <- function(model,
         ## weights. At the last interval, the indices are used to
         ## sample the returned swarm from the normalised weights.
         a <- .Call(SimInf_systematic_resampling, w)
+
+        ## Carry the final state of the interval over to the next
+        ## interval, and let each particle inherit the state and the
+        ## parameter value of its resampled ancestor.
+        U[] <- U[, a]
+        V[] <- V[, a]
+        theta[] <- theta[, a]
     }
 
     list(ok = TRUE,
+         theta = theta,
          loglik = loglik,
          ess = ess)
 }
@@ -373,6 +410,7 @@ if2_ldata <- function(model,
         if (!is.finite(max_w)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
+                        theta = theta,
                         loglik = NA_real_,
                         ess = ess))
         }
