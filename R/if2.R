@@ -438,6 +438,95 @@ if2_ldata <- function(model,
          ess = ess)
 }
 
+##' Parse the 'rw_sd' argument for iterated filtering
+##'
+##' The 'rw_sd' argument specifies the parameter random-walk proposals
+##' for the iterated filtering, with formulas on the form 'parameter ~
+##' sd' or 'parameter ~ sd|transform', where 'sd' is the standard
+##' deviation of the random walk for the parameter on the estimation
+##' scale, and 'transform' optionally selects how the parameter is
+##' transformed from the estimation scale to the natural scale. Supply
+##' either a single formula or a list (or vector) of formulas,
+##' e.g. 'rw_sd = c(beta ~ 0.02|log, gamma ~ 0.1)'. The standard
+##' deviation must be a finite numeric > 0, and the transformation
+##' must be one of 'identity' (default), 'log' or 'logit'. A parameter
+##' may appear at most once, and parameter names must be non-empty.
+##' @param rw_sd A formula, a list of formulas, or a vector of
+##'     formulas (e.g. from 'c()'), each specifying a parameter random
+##'     walk.
+##' @return A data.frame with one row per parameter, with columns
+##'     'parameter' (character), 'sd' (numeric) and 'transform'
+##'     (character: 'identity', 'log' or 'logit'). This is the
+##'     'proposals' table consumed by the internal 'if2_gdata' and
+##'     'if2_ldata' functions, which trust that the values have been
+##'     validated.
+##' @noRd
+parse_rw_sd <- function(rw_sd) {
+    err_str <- "Invalid formula specification for 'rw_sd'."
+
+    if (is.list(rw_sd)) {
+        if (length(rw_sd) == 0 ||
+            !all(vapply(rw_sd, methods::is, logical(1), "formula"))) {
+            stop(err_str, call. = FALSE)
+        }
+    } else if (!methods::is(rw_sd, "formula")) {
+        stop(err_str, call. = FALSE)
+    } else {
+        rw_sd <- list(rw_sd)
+    }
+
+    ## Determine rw_sd for parameters in the model
+    rw_sd <- do.call("rbind", lapply(rw_sd, function(x) {
+        x <- as.character(x)
+        if (!identical(length(x), 3L)) {
+            stop(err_str, call. = FALSE)
+        }
+
+        ## Determine the parameter from the lhs.
+        parameter <- x[2]
+
+        ## Parse the rhs of the formula.
+        tokens <- utils::getParseData(parse(text = x[3], keep.source = TRUE))
+        tokens <- tokens[tokens$terminal, c("token", "text")]
+
+        if (!identical(tokens$token, "NUM_CONST") &&
+            !identical(tokens$token, c("NUM_CONST", "OR", "SYMBOL"))) {
+            stop(err_str, call. = FALSE)
+        }
+
+        sd <- as.numeric(tokens$text[1])
+        if (!is.numeric(sd) ||
+            length(sd) != 1L ||
+            !is.finite(sd) ||
+            sd <= 0) {
+            stop("'sd' must be a numeric > 0.",
+                 call. = FALSE)
+        }
+
+        transform <- "identity"
+        if (length(tokens$token) == 3L) {
+            if (!(tokens$text[3] %in% c("identity", "log", "logit"))) {
+                stop("'rw_sd' transformation must be 'identity', ",
+                     "'log' or 'logit'.",
+                     call. = FALSE)
+            }
+            transform <- tokens$text[3]
+        }
+
+        data.frame(parameter = parameter,
+                   sd = as.numeric(tokens$text[1]),
+                   transform = transform)
+    }))
+
+    if (any(duplicated(rw_sd$parameter)) ||
+        any(nchar(rw_sd$parameter) == 0)) {
+        stop("'rw_sd' must have unique, non-empty parameter names.",
+             call. = FALSE)
+    }
+
+    rw_sd
+}
+
 ##' Iterated filtering algorithm
 ##'
 ##' @param model The model to simulate data from.
