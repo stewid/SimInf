@@ -9,11 +9,12 @@ if2(
   model,
   obs_process,
   data,
-  n_particles,
+  rw_sd,
+  theta,
   n_iterations,
   cooling_fraction = 0.5,
   init_model = NULL,
-  post_particle = NULL,
+  post_perturbation = NULL,
   verbose = FALSE
 )
 
@@ -21,11 +22,12 @@ if2(
   model,
   obs_process,
   data,
-  n_particles,
+  rw_sd,
+  theta,
   n_iterations,
   cooling_fraction = 0.5,
   init_model = NULL,
-  post_particle = NULL,
+  post_perturbation = NULL,
   verbose = FALSE
 )
 }
@@ -70,11 +72,36 @@ the time points, to the \code{obs_process}
 function. Observation times before the first time point in
 \code{tspan} are not allowed.}
 
-\item{n_particles}{An integer with the number of particles (> 1)
-to use at each timestep.}
+\item{rw_sd}{A formula, or a list or vector of formulas, that
+specifies the parameter random-walk proposals for the iterated
+filtering, on the form \code{parameter ~ sd} or
+\code{parameter ~ sd|transform}, e.g. \code{rw_sd = c(beta ~
+0.02|log, gamma ~ 0.1)}. The \code{sd} is the standard
+deviation of the random walk for the parameter on the
+estimation scale, and \code{transform} optionally selects how
+the parameter is transformed from the estimation scale to the
+natural scale: one of \code{identity} (default), \code{log} or
+\code{logit}. The standard deviation must be a finite numeric
+> 0. A parameter may appear at most once in \code{rw_sd}.}
 
-\item{n_iterations}{An integer specifying the number of filtering
-iterations to perform.}
+\item{theta}{A \code{data.frame} with the initial parameter values
+for the particle swarm, with one row per particle and one
+column per parameter named in \code{rw_sd} (in any
+order). Values are on the natural scale and are transformed
+internally according to the \code{transform} specified in
+\code{rw_sd}. The number of particles is given by the number
+of rows in \code{theta}, which must be at least 2. To start
+from a point estimate, replicate the values across the desired
+number of particles, e.g.  \code{theta[rep(1, 50), ]}. The
+model's own parameter values for these parameters are not
+used.}
+
+\item{n_iterations}{The number of iterations of the iterated
+filtering algorithm to perform. Each iteration is a complete
+filtering pass over the time series, with the parameter
+random-walk intensities drawn down according to the cooling
+schedule, so the number of iterations also determines how far
+the cooling progresses.}
 
 \item{verbose}{Prints diagnostic messages to the console; default
 is \code{FALSE}.  When \code{verbose = TRUE}, information is
