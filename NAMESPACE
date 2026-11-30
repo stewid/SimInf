@@ -146,6 +146,7 @@ importFrom(stats,
   dunif,
   logLik,
   optim,
+  plogis,
   quantile,
   rgamma,
   rlnorm,
@@ -161,6 +162,7 @@ importFrom(utils,
   getParseData,
   packageVersion,
   setTxtProgressBar,
+  tail,
   txtProgressBar
 )
 useDynLib(SimInf, .registration=TRUE)

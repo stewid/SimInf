@@ -51,6 +51,7 @@
 ##' @importFrom stats dunif
 ##' @importFrom stats logLik
 ##' @importFrom stats optim
+##' @importFrom stats plogis
 ##' @importFrom stats quantile
 ##' @importFrom stats rgamma
 ##' @importFrom stats rlnorm
@@ -64,5 +65,6 @@
 ##' @importFrom utils getParseData
 ##' @importFrom utils packageVersion
 ##' @importFrom utils setTxtProgressBar
+##' @importFrom utils tail
 ##' @importFrom utils txtProgressBar
 NULL
