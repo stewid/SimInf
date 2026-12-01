@@ -143,54 +143,6 @@ if2_run_interval <- function(m, model, post_perturbation) {
     x
 }
 
-##' Process the particle weights for one interval
-##'
-##' Validate, normalise and resample the particle weights for one
-##' interval of the iterated filtering. The observation process must
-##' return a numeric vector with one entry per particle. -Inf is a
-##' valid outcome: the observation is impossible under that particle,
-##' and the weight normalisation assigns it zero weight. +Inf/NA/NaN
-##' are invalid. Returns NULL to signal a degenerate swarm, in which
-##' case the caller must abort the iteration.
-##' @param w The log-weights, one entry per particle.
-##' @param n_particles The number of particles.
-##' @return A list with the log-likelihood contribution, the effective
-##'     sample size and the ancestor indices from the systematic
-##'     resampling, or NULL if all particles have -Inf weight.
-##' @noRd
-if2_normalise_weights <- function(w, n_particles) {
-    if (!identical(length(w), n_particles) ||
-        !is.vector(w, "numeric")) {
-        stop("Invalid observation process: weights must be ",
-             "a numeric vector of length 'n_particles'.",
-             call. = FALSE)
-    }
-
-    if (anyNA(w)) {
-        stop("Invalid observation process: weights must not be NA or NaN.",
-             call. = FALSE)
-    }
-
-    if (any(w == Inf)) {
-        stop("Invalid observation process: weights must not be +Inf.",
-             call. = FALSE)
-    }
-
-    max_w <- max(w)
-    if (!is.finite(max_w)) {
-        ## Signal a degenerate swarm to the caller.
-        return(NULL)
-    }
-
-    w <- exp(w - max_w)
-    sum_w <- sum(w)
-    w <- w / sum_w
-
-    list(loglik = max_w + log(sum_w) - log(n_particles),
-         ess = 1 / sum(w^2),
-         ancestor = .Call(SimInf_systematic_resampling, w))
-}
-
 ##' Run iterated filtering on a model.
 ##' @noRd
 if2_gdata <- function(model,
@@ -289,7 +241,7 @@ if2_gdata <- function(model,
             V[, p] <- as.numeric(x@V)
         }
 
-        out <- if2_normalise_weights(w, n_particles)
+        out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
@@ -411,7 +363,7 @@ if2_ldata <- function(model,
             w <- evalq(eval(parse(text = expr)), envir = e)
         }
 
-        out <- if2_normalise_weights(w, n_particles)
+        out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
             return(list(ok = FALSE,
