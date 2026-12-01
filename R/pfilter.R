@@ -224,6 +224,54 @@ pfilter_obs_process <- function(model, obs_process, data) {
     list(slots = c(u, v), expr = expr, par = par, par_i = par_i)
 }
 
+##' Process the particle weights for one interval
+##'
+##' Validate, normalise and resample the particle weights for one
+##' interval of the particle filtering. The observation process must
+##' return a numeric vector with one entry per particle. -Inf is a
+##' valid outcome: the observation is impossible under that particle,
+##' and the weight normalisation assigns it zero weight. +Inf/NA/NaN
+##' are invalid. Returns NULL to signal a degenerate swarm, in which
+##' case the caller must handle the degenerate swarm.
+##' @param w The log-weights, one entry per particle.
+##' @param n_particles The number of particles.
+##' @return A list with the log-likelihood contribution, the effective
+##'     sample size and the ancestor indices from the systematic
+##'     resampling, or NULL if all particles have -Inf weight.
+##' @noRd
+pfilter_normalise_weights <- function(w, n_particles) {
+    if (!identical(length(w), n_particles) ||
+        !is.vector(w, "numeric")) {
+        stop("Invalid observation process: weights must be ",
+             "a numeric vector of length 'n_particles'.",
+             call. = FALSE)
+    }
+
+    if (anyNA(w)) {
+        stop("Invalid observation process: weights must not be NA or NaN.",
+             call. = FALSE)
+    }
+
+    if (any(w == Inf)) {
+        stop("Invalid observation process: weights must not be +Inf.",
+             call. = FALSE)
+    }
+
+    max_w <- max(w)
+    if (!is.finite(max_w)) {
+        ## Signal a degenerate swarm to the caller.
+        return(NULL)
+    }
+
+    w <- exp(w - max_w)
+    sum_w <- sum(w)
+    w <- w / sum_w
+
+    list(loglik = max_w + log(sum_w) - log(n_particles),
+         ess = 1 / sum(w^2),
+         ancestor = .Call(SimInf_systematic_resampling, w))
+}
+
 ##' Run a particle filter on a model.
 ##' @noRd
 pfilter_internal <- function(model,
@@ -237,7 +285,6 @@ pfilter_internal <- function(model,
     Ntspan <- nrow(tspan)
     ess <- rep(NA_real_, Ntspan)
     loglik <- 0
-    w <- numeric(n_particles)
 
     ## Create a matrix to keep track of the states in the compartments
     ## (including the initial state) in every particle.
@@ -291,7 +338,7 @@ pfilter_internal <- function(model,
 
     a <- matrix(data = NA_integer_,
                 nrow = n_particles,
-                ncol = Ntspan)
+                ncol = Ntspan + 1L)
     a[, 1L] <- seq_len(n_particles)
 
     ## Loop over time series.
@@ -365,52 +412,26 @@ pfilter_internal <- function(model,
             w <- evalq(eval(parse(text = expr)), envir = e)
         }
 
-        ## The observation process must return a numeric vector with
-        ## one entry per particle. -Inf is a valid outcome: the
-        ## observation is impossible under that particle, and the
-        ## weight normalisation assigns it zero weight. +Inf/NA/NaN
-        ## are invalid.
-        if (!identical(length(w), n_particles) || !is.vector(w, "numeric")) {
-            stop("Invalid observation process: weights must be ",
-                 "a numeric vector of length 'n_particles'.",
-                 call. = FALSE)
-        }
-        if (anyNA(w)) {
-            stop("Invalid observation process: weights must not be NA or NaN.",
-                 call. = FALSE)
-        }
-        if (any(w == Inf)) {
-            stop("Invalid observation process: weights must not be +Inf.",
-                 call. = FALSE)
-        }
-
-        max_w <- max(w)
-        if (!is.finite(max_w)) {
+        out <- pfilter_normalise_weights(w, n_particles)
+        if (is.null(out)) {
             return(methods::new("SimInf_pfilter",
                                 model = model,
                                 n_particles = n_particles,
                                 loglik = -Inf,
                                 ess = ess))
         }
+        loglik <- loglik + out$loglik
+        ess[i] <- out$ess
 
-        w <- exp(w - max_w)
-        sum_w <- sum(w)
-        loglik <- loglik + max_w + log(sum_w) - log(n_particles)
-        w <- w / sum_w
-        ess[i] <- 1 / sum(w^2)
-
-        ## Systematic resampling. Sample the ancestor indices for the
-        ## next generation of particles from the normalised weights.
-        if (i < Ntspan) {
-            a[, i + 1L] <- .Call(SimInf_systematic_resampling, w)
-        }
+        ## Set the ancestor indices for the next generation of
+        ## particles.
+        a[, i + 1L] <- out$ancestor
     }
 
-    ## Sample a trajectory. Draw one particle proportionally to its
-    ## final normalised weight (the final generation is never
-    ## resampled), then trace it backward through the ancestor indices
-    ## 'a' to recover a full trajectory consistent with the resampling
-    ## performed at each time-step.
+    ## Sample a trajectory. Draw a particle uniformly from the final
+    ## resampled generation. Then trace the particle backward through
+    ## the ancestor indices to recover a full trajectory consistent
+    ## with the resampling performed at each time-step.
     model@U <- matrix(data = NA_integer_,
                       nrow = n_nodes(model) * n_compartments(model),
                       ncol = Ntspan)
@@ -418,7 +439,7 @@ pfilter_internal <- function(model,
                       nrow = n_nodes(model) * Nd,
                       ncol = Ntspan)
 
-    i <- sample.int(n = n_particles, size = 1L, prob = w)
+    i <- a[sample.int(n = n_particles, size = 1L), Ntspan + 1L]
     for (j in rev(seq_len(Ntspan))) {
         u_i <- seq.int(
             from = (i - 1L) * n_nodes(model) * n_compartments(model) + 1L,
