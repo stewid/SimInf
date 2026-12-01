@@ -30,8 +30,8 @@ sessionInfo()
 res <- assertError(SimInf:::parse_rw_sd(list()))
 check_error(res, "Invalid formula specification for 'rw_sd'.")
 
-res <- assertError(SimInf:::parse_rw_sd(c("beta~ 1e-4 | log",
-                                          gamma~0.04|logit)))
+res <- assertError(SimInf:::parse_rw_sd(c("beta ~ 1e-4 | log",
+                                          gamma ~ 0.04 | logit)))
 check_error(res, "Invalid formula specification for 'rw_sd'.")
 
 res <- assertError(SimInf:::parse_rw_sd("beta~ 1e-4 | log"))
@@ -53,7 +53,7 @@ res <- assertError(SimInf:::parse_rw_sd(beta ~ 0.1 | test))
 check_error(res, "'rw_sd' transformation must be 'identity', 'log' or 'logit'.")
 
 res <- assertError(SimInf:::parse_rw_sd(c(beta ~ 0.2 | log,
-                                          beta ~ 0.04|logit)))
+                                          beta ~ 0.04 | logit)))
 check_error(res, "'rw_sd' must have unique, non-empty parameter names.")
 
 ## Check that a valid rw_sd argument returns a data.frame.
