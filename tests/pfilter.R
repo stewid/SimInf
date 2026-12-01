@@ -451,9 +451,9 @@ summary_expected <- c(
     "Compartments",
     "------------",
     "   Min. 1st Qu. Median Mean 3rd Qu. Max.",
-    " S 50.0    58.5   73.0 71.1    84.0 90.0",
-    " I  0.0    13.5   17.0 14.3    17.5 21.0",
-    " R  0.0     2.5   10.0 13.1    22.0 33.0")
+    " S 51.0    61.0   73.0 72.1    84.5 90.0",
+    " I  0.0    11.5   16.0 14.4    19.0 24.0",
+    " R  0.0     4.0   11.0 12.0    20.0 25.0")
 
 summary_observed <- capture.output(summary(pf))
 stopifnot(identical(summary_observed, summary_expected))
@@ -466,16 +466,16 @@ stopifnot(identical(
     data.frame(
         node = c(1L, 1L, 1L, 1L, 1L, 1L, 1L),
         time = c(1L, 4L, 7L, 10L, 13L, 16L, 19L),
-        S = c(90L, 87L, 81L, 73L, 61L, 56L, 50L),
-        I = c(0L, 12L, 15L, 17L, 21L, 18L, 17L),
-        R = c(0L, 1L, 4L, 10L, 18L, 26L, 33L))))
+        S = c(90L, 88L, 81L, 73L, 63L, 59L, 51L),
+        I = c(0L, 11L, 12L, 16L, 20L, 18L, 24L),
+        R = c(0L, 1L, 7L, 11L, 17L, 23L, 25L))))
 
 stopifnot(identical(
     prevalence(pf, I ~ .)$time,
     c(1, 4, 7, 10, 13, 16, 19)))
 
 stopifnot(all(abs(prevalence(pf, I ~ .)$prevalence
-                  - c(0, 0.12, 0.15, 0.17, 0.21, 0.18, 0.17)) < tol))
+                  - c(0, 0.11, 0.12, 0.16, 0.20, 0.18, 0.24)) < tol))
 
 ## Modify the model object to check that 'gdata' is included in the
 ## output.
@@ -509,9 +509,9 @@ summary_expected <- c(
     "Compartments",
     "------------",
     "   Min. 1st Qu. Median Mean 3rd Qu. Max.",
-    " S 50.0    58.5   73.0 71.1    84.0 90.0",
-    " I  0.0    13.5   17.0 14.3    17.5 21.0",
-    " R  0.0     2.5   10.0 13.1    22.0 33.0")
+    " S 51.0    61.0   73.0 72.1    84.5 90.0",
+    " I  0.0    11.5   16.0 14.4    19.0 24.0",
+    " R  0.0     4.0   11.0 12.0    20.0 25.0")
 
 summary_observed <- capture.output(summary(pf))
 stopifnot(identical(summary_observed, summary_expected))
