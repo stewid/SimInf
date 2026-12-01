@@ -382,3 +382,6 @@ stopifnot(all(
 
 stopifnot(identical(SimInf:::check_verbose(TRUE), 100L))
 stopifnot(identical(SimInf:::check_verbose(50), 50L))
+
+res <- assertError(SimInf:::check_verbose(-10))
+check_error(res, "'verbose' must be TRUE, FALSE, or an integer >= 0.")
