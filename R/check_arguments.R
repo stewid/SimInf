@@ -396,9 +396,8 @@ check_verbose <- function(verbose) {
 ##' @param cooling_fraction The fraction of the perturbation scale
 ##'     that remains after 50 iterations in the iterated filtering.
 ##'     The perturbation scales are multiplied by
-##'     \code{cooling_fraction^(i/50)} at iteration \code{i}.
+##'     \code{cooling_fraction^(i/50)} at iteration \code{m}.
 ##' @return The validated cooling fraction as a numeric scalar.
-##'
 ##' @noRd
 check_cooling_fraction <- function(cooling_fraction) {
     if (!is.numeric(cooling_fraction) ||

@@ -560,6 +560,14 @@ parse_rw_sd <- function(rw_sd) {
 ##'     random-walk intensities drawn down according to the cooling
 ##'     schedule, so the number of iterations also determines how far
 ##'     the cooling progresses.
+##' @param cooling_fraction A numeric in (0, 1) specifying the cooling
+##'     schedule for the parameter random walks, for the parameters in
+##'     \code{rw_sd}. The perturbation standard deviations are
+##'     multiplied by \code{cooling_fraction^(m/50)} at iteration
+##'     \code{m}, so \code{cooling_fraction} is the cooling fraction
+##'     after 50 iterations. With the default 0.5, the intensity
+##'     halves every 50 iterations. This implements a geometric
+##'     cooling schedule.
 ##' @template verbose-param
 ##' @references
 ##'
