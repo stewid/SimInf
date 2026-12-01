@@ -568,6 +568,37 @@ parse_rw_sd <- function(rw_sd) {
 ##'     after 50 iterations. With the default 0.5, the intensity
 ##'     halves every 50 iterations. This implements a geometric
 ##'     cooling schedule.
+##' @param init_model An optional function that, if non-\code{NULL},
+##'     is called once per particle to set up the initial state of the
+##'     model. The function must accept one argument, a
+##'     \code{SimInf_model}, and must return a \code{SimInf_model}
+##'     object. Only the returned model's \code{u0} and \code{v0}
+##'     slots are used, which makes it suitable for specifying, for
+##'     example, a stochastic initial state per particle by drawing
+##'     \code{u0} or \code{v0} from an initial-state
+##'     distribution. Writes to any other slot of the returned model
+##'     are discarded.
+##' @param post_perturbation An optional function that, if
+##'     non-\code{NULL}, is applied on the model after the parameter
+##'     values for the coming interval have been perturbed and written
+##'     to the model, but before running the simulator. The function
+##'     must accept one argument, a \code{SimInf_model}, and must
+##'     return a \code{SimInf_model} object, which is then used to
+##'     propagate the swarm over the interval. This can be useful to
+##'     update, for example, derived quantities in \code{ldata} or
+##'     \code{gdata} before running a trajectory with the proposed
+##'     parameters, such as recalculating a transmission kernel.
+##'     Adjustments made in the callback apply to the current interval
+##'     only: the model is rebuilt from its template at the start of
+##'     the next interval. Note that the filter records and resamples
+##'     the parameter values on the estimation scale (\code{theta}),
+##'     so writes to the parameter rows of \code{ldata} or elements of
+##'     \code{gdata} that hold perturbed parameters affect the
+##'     simulation of the current interval but are not reflected in
+##'     the returned parameters, the parameter random walk, or the
+##'     iterated-filtering update. Use the \code{transform} mechanism
+##'     in \code{rw_sd} to constrain parameters to their support
+##'     instead.
 ##' @template verbose-param
 ##' @references
 ##'
