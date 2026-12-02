@@ -196,3 +196,6 @@ configure: configure.ac
 clean:
 	./cleanup
 	-rm -rf ../revdep
+	-rm -f a-conftest.gcno
+	-rm -f covr.html
+	-rm -rf lib
