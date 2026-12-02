@@ -282,21 +282,21 @@ pfilter_internal <- function(model,
                              tspan,
                              init_model) {
     Nd <- nrow(model@v0)
-    Ntspan <- nrow(tspan)
-    ess <- rep(NA_real_, Ntspan)
+    n_tspan <- nrow(tspan)
+    ess <- rep(NA_real_, n_tspan)
     loglik <- 0
 
     ## Create a matrix to keep track of the states in the compartments
     ## (including the initial state) in every particle.
     U <- matrix(data = NA_integer_,
                 nrow = n_particles * n_nodes(model) * n_compartments(model),
-                ncol = Ntspan + 1L)
+                ncol = n_tspan + 1L)
 
     ## Create a matrix to keep track of the continuous states
     ## (including the initial state) in every particle.
     V <- matrix(data = NA_real_,
                 nrow = n_particles * n_nodes(model) * Nd,
-                ncol = Ntspan + 1L)
+                ncol = n_tspan + 1L)
 
     ## Initialise the model.
     if (is.function(init_model)) {
@@ -336,15 +336,16 @@ pfilter_internal <- function(model,
         V[, 1L] <- rep(as.numeric(model@v0), n_particles)
     }
 
-    a <- matrix(data = NA_integer_,
-                nrow = n_particles,
-                ncol = Ntspan + 1L)
-    a[, 1L] <- seq_len(n_particles)
+    ## Keep track of ancestor indices.
+    ancestor <- matrix(data = NA_integer_,
+                       nrow = n_particles,
+                       ncol = n_tspan + 1L)
+    ancestor[, 1L] <- seq_len(n_particles)
 
     ## Loop over time series.
     m <- model
     m@replicates <- n_particles
-    for (i in seq_len(Ntspan)) {
+    for (i in seq_len(n_tspan)) {
         if (is.na(tspan[i, 1L])) {
             m@tspan <- tspan[i, 2L]
         } else {
@@ -357,7 +358,7 @@ pfilter_internal <- function(model,
 
         ## Initialise the model.
         u_i <- seq_len(n_nodes(model) * n_compartments(model)) +
-            rep((a[, i] - 1L) * n_nodes(model) * n_compartments(model),
+            rep((ancestor[, i] - 1L) * n_nodes(model) * n_compartments(model),
                 each = n_nodes(model) * n_compartments(model))
         m@u0 <- matrix(
             data = U[u_i, i],
@@ -365,7 +366,7 @@ pfilter_internal <- function(model,
             dimnames = dimnames(m@u0))
 
         v_i <- seq_len(n_nodes(model) * Nd) +
-            rep((a[, i] - 1L) * n_nodes(model) * Nd,
+            rep((ancestor[, i] - 1L) * n_nodes(model) * Nd,
                 each = n_nodes(model) * Nd)
         m@v0 <- matrix(
             data = V[v_i, i],
@@ -425,7 +426,7 @@ pfilter_internal <- function(model,
 
         ## Set the ancestor indices for the next generation of
         ## particles.
-        a[, i + 1L] <- out$ancestor
+        ancestor[, i + 1L] <- out$ancestor
     }
 
     ## Sample a trajectory. Draw a particle uniformly from the final
@@ -434,13 +435,13 @@ pfilter_internal <- function(model,
     ## with the resampling performed at each time-step.
     model@U <- matrix(data = NA_integer_,
                       nrow = n_nodes(model) * n_compartments(model),
-                      ncol = Ntspan)
+                      ncol = n_tspan)
     model@V <- matrix(data = NA_real_,
                       nrow = n_nodes(model) * Nd,
-                      ncol = Ntspan)
+                      ncol = n_tspan)
 
-    i <- a[sample.int(n = n_particles, size = 1L), Ntspan + 1L]
-    for (j in rev(seq_len(Ntspan))) {
+    i <- ancestor[sample.int(n = n_particles, size = 1L), n_tspan + 1L]
+    for (j in rev(seq_len(n_tspan))) {
         u_i <- seq.int(
             from = (i - 1L) * n_nodes(model) * n_compartments(model) + 1L,
             length.out = n_nodes(model) * n_compartments(model))
@@ -451,7 +452,7 @@ pfilter_internal <- function(model,
             length.out = n_nodes(model) * Nd)
         model@V[, j] <- V[v_i, j + 1L, drop = FALSE]
 
-        i <- a[i, j]
+        i <- ancestor[i, j]
     }
 
     u_i <- seq.int(
