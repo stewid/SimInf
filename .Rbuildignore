@@ -4,6 +4,7 @@
 ^\.github
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^a-conftest\.gcno$
 ^covr\.html$
 ^man-roxygen$
 ^lib$
