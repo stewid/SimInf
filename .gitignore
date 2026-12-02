@@ -20,3 +20,6 @@ inst/doc
 /vignettes/SimInf.tex
 /windows/
 docs
+a-conftest.gcno
+covr.html
+lib
