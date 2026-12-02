@@ -388,7 +388,7 @@ setMethod(
                           n_particles = object@n_particles,
                           init_model = init_model)
 
-            logLik <- pf@loglik
+            logLik <- logLik(pf)
             logPrior <- dpriors(theta, object@priors)
             logPost <- logLik + logPrior
             accept <- 0
@@ -726,7 +726,7 @@ setMethod(
                                    data = object@data,
                                    n_particles = object@n_particles,
                                    init_model = init_model)
-                logLik_prop <- pf_prop@loglik
+                logLik_prop <- logLik(pf_prop)
 
                 log_alpha <- logLik_prop + logPrior_prop - logLik - logPrior
                 if (is.nan(log_alpha)) {
