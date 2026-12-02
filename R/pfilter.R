@@ -282,21 +282,21 @@ pfilter_internal <- function(model,
                              tspan,
                              init_model) {
     Nd <- nrow(model@v0)
-    Ntspan <- nrow(tspan)
-    ess <- rep(NA_real_, Ntspan)
+    n_tspan <- nrow(tspan)
+    ess <- rep(NA_real_, n_tspan)
     loglik <- 0
 
     ## Create a matrix to keep track of the states in the compartments
     ## (including the initial state) in every particle.
     U <- matrix(data = NA_integer_,
                 nrow = n_particles * n_nodes(model) * n_compartments(model),
-                ncol = Ntspan + 1L)
+                ncol = n_tspan + 1L)
 
     ## Create a matrix to keep track of the continuous states
     ## (including the initial state) in every particle.
     V <- matrix(data = NA_real_,
                 nrow = n_particles * n_nodes(model) * Nd,
-                ncol = Ntspan + 1L)
+                ncol = n_tspan + 1L)
 
     ## Initialise the model.
     if (is.function(init_model)) {
@@ -338,13 +338,13 @@ pfilter_internal <- function(model,
 
     a <- matrix(data = NA_integer_,
                 nrow = n_particles,
-                ncol = Ntspan + 1L)
+                ncol = n_tspan + 1L)
     a[, 1L] <- seq_len(n_particles)
 
     ## Loop over time series.
     m <- model
     m@replicates <- n_particles
-    for (i in seq_len(Ntspan)) {
+    for (i in seq_len(n_tspan)) {
         if (is.na(tspan[i, 1L])) {
             m@tspan <- tspan[i, 2L]
         } else {
@@ -434,13 +434,13 @@ pfilter_internal <- function(model,
     ## with the resampling performed at each time-step.
     model@U <- matrix(data = NA_integer_,
                       nrow = n_nodes(model) * n_compartments(model),
-                      ncol = Ntspan)
+                      ncol = n_tspan)
     model@V <- matrix(data = NA_real_,
                       nrow = n_nodes(model) * Nd,
-                      ncol = Ntspan)
+                      ncol = n_tspan)
 
-    i <- a[sample.int(n = n_particles, size = 1L), Ntspan + 1L]
-    for (j in rev(seq_len(Ntspan))) {
+    i <- a[sample.int(n = n_particles, size = 1L), n_tspan + 1L]
+    for (j in rev(seq_len(n_tspan))) {
         u_i <- seq.int(
             from = (i - 1L) * n_nodes(model) * n_compartments(model) + 1L,
             length.out = n_nodes(model) * n_compartments(model))
