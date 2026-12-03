@@ -20,18 +20,20 @@
 ##'
 ##' Storage class for the result of a bootstrap particle filter
 ##' analysis. The class holds the model with a sampled trajectory
-##' attached, the number of particles used, the estimated
-##' log-likelihood, and the effective sample size (ESS) at each
-##' time-point.
+##' attached, the number of particles used, the estimated conditional
+##' log-likelihood at each time-point, and the effective sample size
+##' (ESS) at each time-point.
 ##'
 ##' @slot model A \code{\linkS4class{SimInf_model}} object with one
 ##'     complete sampled trajectory attached. At the end of the
 ##'     filtering, a single particle is drawn from the ensemble at the
 ##'     final time-point, and its full state evolution across all
 ##'     time-points is reconstructed.
-##' @slot n_particles An integer with the number of particles that was
-##'     used at each time-point.
-##' @slot loglik The estimated log-likelihood of the observed data.
+##' @slot n_particles An integer with the number of particles that
+##'     were used at each time-point.
+##' @slot cond_loglik A numeric vector with the estimated conditional
+##'     log-likelihood contribution of each time-point, computed from
+##'     the particle weights at that time-point.
 ##' @slot ess A numeric vector with the effective sample size (ESS) at
 ##'     each time-point, computed from the normalized particle weights
 ##'     before resampling. A small ESS indicates that few particles
@@ -55,7 +57,7 @@ setClass(
     "SimInf_pfilter",
     slots = c(model = "SimInf_model",
               n_particles = "integer",
-              loglik = "numeric",
+              cond_loglik = "numeric",
               ess = "numeric")
 )
 
@@ -284,7 +286,7 @@ pfilter_internal <- function(model,
     Nd <- nrow(model@v0)
     n_tspan <- nrow(tspan)
     ess <- rep(NA_real_, n_tspan)
-    loglik <- 0
+    cond_loglik <- rep(NA_real_, n_tspan)
 
     ## Create a matrix to keep track of the states in the compartments
     ## (including the initial state) in every particle.
@@ -415,13 +417,15 @@ pfilter_internal <- function(model,
 
         out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
+            cond_loglik[i] <- -Inf
+
             return(methods::new("SimInf_pfilter",
                                 model = model,
                                 n_particles = n_particles,
-                                loglik = -Inf,
+                                cond_loglik = cond_loglik,
                                 ess = ess))
         }
-        loglik <- loglik + out$loglik
+        cond_loglik[i] <- out$loglik
         ess[i] <- out$ess
 
         ## Set the ancestor indices for the next generation of
@@ -474,7 +478,7 @@ pfilter_internal <- function(model,
     methods::new("SimInf_pfilter",
                  model = model,
                  n_particles = n_particles,
-                 loglik = loglik,
+                 cond_loglik = cond_loglik,
                  ess = ess)
 }
 
@@ -668,6 +672,6 @@ setMethod(
     "logLik",
     signature(object = "SimInf_pfilter"),
     function(object) {
-        object@loglik
+        sum(object@cond_loglik, na.rm = TRUE)
     }
 )
