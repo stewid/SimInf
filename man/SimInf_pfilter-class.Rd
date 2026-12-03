@@ -7,9 +7,9 @@
 \description{
 Storage class for the result of a bootstrap particle filter
 analysis. The class holds the model with a sampled trajectory
-attached, the number of particles used, the estimated
-log-likelihood, and the effective sample size (ESS) at each
-time-point.
+attached, the number of particles used, the estimated conditional
+log-likelihood at each time-point, and the effective sample size
+(ESS) at each time-point.
 }
 \section{Slots}{
 
@@ -20,10 +20,12 @@ filtering, a single particle is drawn from the ensemble at the
 final time-point, and its full state evolution across all
 time-points is reconstructed.}
 
-\item{\code{n_particles}}{An integer with the number of particles that was
-used at each time-point.}
+\item{\code{n_particles}}{An integer with the number of particles that
+were used at each time-point.}
 
-\item{\code{loglik}}{The estimated log-likelihood of the observed data.}
+\item{\code{cond_loglik}}{A numeric vector with the estimated conditional
+log-likelihood contribution of each time-point, computed from
+the particle weights at that time-point.}
 
 \item{\code{ess}}{A numeric vector with the effective sample size (ESS) at
 each time-point, computed from the normalized particle weights
