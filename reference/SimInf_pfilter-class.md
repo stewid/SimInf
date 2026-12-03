@@ -2,8 +2,8 @@
 
 Storage class for the result of a bootstrap particle filter analysis.
 The class holds the model with a sampled trajectory attached, the number
-of particles used, the estimated log-likelihood, and the effective
-sample size (ESS) at each time-point.
+of particles used, the estimated conditional log-likelihood at each
+time-point, and the effective sample size (ESS) at each time-point.
 
 ## Slots
 
@@ -18,12 +18,14 @@ sample size (ESS) at each time-point.
 
 - `n_particles`:
 
-  An integer with the number of particles that was used at each
+  An integer with the number of particles that were used at each
   time-point.
 
-- `loglik`:
+- `cond_loglik`:
 
-  The estimated log-likelihood of the observed data.
+  A numeric vector with the estimated conditional log-likelihood
+  contribution of each time-point, computed from the particle weights at
+  that time-point.
 
 - `ess`:
 
