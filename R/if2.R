@@ -234,7 +234,14 @@ if2_gdata <- function(model,
 
             ## Propagate and set the weight for the particle.
             x <- if2_run_interval(m, model, post_perturbation)
-            w[p] <- obs_process(x, data[[i]])
+            w_particle <- obs_process(x, data[[i]])
+            if (!identical(length(w_particle), 1L) ||
+                !is.vector(w_particle, "numeric")) {
+                stop("Invalid observation process: weight must be ",
+                     "a numeric vector of length 1.",
+                     call. = FALSE)
+            }
+            w[p] <- w_particle
 
             ## Save the final state of the particle.
             U[, p] <- as.integer(x@U)
