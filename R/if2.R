@@ -158,7 +158,7 @@ if2_gdata <- function(model,
                       post_perturbation) {
     n_tspan <- nrow(tspan)
     ess <- rep(NA_real_, n_tspan)
-    loglik <- 0
+    cond_loglik <- rep(NA_real_, n_tspan)
 
     ## Keep track of the states in the compartments and the continuous
     ## states in every particle. Only the states from the latest
@@ -251,12 +251,14 @@ if2_gdata <- function(model,
         out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
+            cond_loglik[i] <- -Inf
+
             return(list(ok = FALSE,
                         theta = theta,
-                        loglik = NA_real_,
+                        cond_loglik = cond_loglik,
                         ess = ess))
         }
-        loglik <- loglik + out$loglik
+        cond_loglik[i] <- out$loglik
         ess[i] <- out$ess
 
         ## Carry the final state of the interval over to the next
@@ -269,7 +271,7 @@ if2_gdata <- function(model,
 
     list(ok = TRUE,
          theta = theta,
-         loglik = loglik,
+         cond_loglik = cond_loglik,
          ess = ess)
 }
 
@@ -288,7 +290,7 @@ if2_ldata <- function(model,
                       post_perturbation) {
     n_tspan <- nrow(tspan)
     ess <- rep(NA_real_, n_tspan)
-    loglik <- 0
+    cond_loglik <- rep(NA_real_, n_tspan)
 
     ## Optionally initialise the initial state of every particle with
     ## the 'init_model' callback. The callback is called once per
@@ -308,8 +310,7 @@ if2_ldata <- function(model,
         ## Guard against 'init_model' changing the structure of the
         ## model: each node in the expanded model is one particle, so
         ## 'u0' and 'v0' must keep the dimensions of the template for
-        ## the per-particle states to stay aligned with the
-        ## per-particle parameters in 'ldata'.
+        ## the per-particle states.
         if (!identical(dim(m@u0), dim(model@u0)) ||
             !identical(dim(m@v0), dim(model@v0))) {
             stop("'init_model' must not change the dimensions ",
@@ -373,12 +374,14 @@ if2_ldata <- function(model,
         out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
             ## Signal a degenerate swarm to the outer loop.
+            cond_loglik[i] <- -Inf
+
             return(list(ok = FALSE,
                         theta = theta,
-                        loglik = NA_real_,
+                        cond_loglik = cond_loglik,
                         ess = ess))
         }
-        loglik <- loglik + out$loglik
+        cond_loglik[i] <- out$loglik
         ess[i] <- out$ess
 
         ## Carry the final state of the interval over to the next
@@ -393,7 +396,7 @@ if2_ldata <- function(model,
 
     list(ok = TRUE,
          theta = theta,
-         loglik = loglik,
+         cond_loglik = cond_loglik,
          ess = ess)
 }
 
