@@ -114,7 +114,7 @@ stopifnot(identical(
                p1 = 1, p2 = 5, stringsAsFactors = FALSE)))
 
 res <- assertError(
-    SimInf:::match_priors(
+    SimInf:::match_target(
                  SIR(u0 = data.frame(S = 99, I = 1, R = 0),
                      tspan = 1:100,
                      beta = 0.16,
@@ -125,10 +125,10 @@ res <- assertError(
                             p2 = 5)))
 check_error(
     res,
-    "All parameters in 'priors' must be either in 'gdata' or 'ldata'.")
+    "All parameters must be either in 'gdata' or 'ldata'.")
 
 res <- assertError(
-    SimInf:::match_priors(
+    SimInf:::match_target(
                  SIR(u0 = data.frame(S = c(99, 99), I = c(1, 1), R = c(0, 0)),
                      tspan = 1:100,
                      beta = 0.16,
@@ -139,7 +139,7 @@ res <- assertError(
                             p2 = 5)))
 check_error(res, "The 'model' must contain one node.")
 
-res <- SimInf:::match_priors(
+res <- SimInf:::match_target(
                     SIR(u0 = data.frame(S = 99, I = 1, R = 0),
                         tspan = 1:100,
                         beta = 0.16,
@@ -150,7 +150,7 @@ res <- SimInf:::match_priors(
                                p2 = 5))
 stopifnot(identical(res, list(pars = 1L, target = "ldata")))
 
-res <- SimInf:::match_priors(
+res <- SimInf:::match_target(
                     mparse(transitions = c("S -> beta*S*I/(S+I+R) -> I",
                                            "I -> gamma*I -> R"),
                            compartments = c("S", "I", "R"),

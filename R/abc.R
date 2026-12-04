@@ -1068,7 +1068,7 @@ setMethod(
 
         ## Match the 'priors' to parameters in 'ldata' or 'gdata'.
         priors <- parse_priors(priors)
-        pars <- match_priors(model, priors)
+        pars <- match_target(model, priors)
 
         object <- methods::new("SimInf_abc",
                                model = model,
