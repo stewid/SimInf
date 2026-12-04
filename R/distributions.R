@@ -231,15 +231,15 @@ parse_priors <- function(priors) {
     priors
 }
 
-##' Match the 'priors' to parameters in 'ldata' or 'gdata'.
+##' Match target to parameters in 'ldata' or 'gdata'.
 ##' @noRd
-match_priors <- function(model, priors) {
-    pars <- match(priors$parameter, rownames(model@ldata))
+match_target <- function(model, x) {
+    pars <- match(x$parameter, rownames(model@ldata))
     if (anyNA(pars)) {
-        pars <- match(priors$parameter, names(model@gdata))
+        pars <- match(x$parameter, names(model@gdata))
         if (anyNA(pars)) {
-            stop("All parameters in 'priors' must be either ",
-                 "in 'gdata' or 'ldata'.", call. = FALSE)
+            stop("All parameters must be either in 'gdata' or 'ldata'.",
+                 call. = FALSE)
         }
         target <- "gdata"
     } else {
