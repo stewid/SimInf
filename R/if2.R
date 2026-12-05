@@ -489,6 +489,20 @@ parse_rw_sd <- function(rw_sd) {
     rw_sd
 }
 
+if2_check_theta <- function(theta, rw_sd) {
+    if (!is.data.frame(theta))
+        stop("'theta' must be a data.frame.", call. = FALSE)
+    if (!all(rw_sd$parameter %in% names(theta)))
+        stop("All parameters in 'rw_sd' must be in 'theta'.", call. = FALSE)
+
+    theta <- theta[, rw_sd$parameter, drop = FALSE]
+    theta <- init_data_matrix(theta)
+    if (!all(is.finite(theta)))
+        stop("All values in 'theta' must be finite.", call. = FALSE)
+
+    theta
+}
+
 ##' Iterated filtering algorithm
 ##'
 ##' @param model The model to simulate data from.

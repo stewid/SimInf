@@ -60,3 +60,41 @@ check_error(res, "'rw_sd' must have unique, non-empty parameter names.")
 stopifnot(identical(
     SimInf:::parse_rw_sd(beta ~ 1),
     data.frame(parameter = "beta", sd = 1, transform = "identity")))
+
+## Check that an invalid theta raises an error.
+res <- assertError(
+    SimInf:::if2_check_theta(
+                 theta = c(beta = 1),
+                 rw_sd = data.frame(parameter = "beta",
+                                    sd = 1,
+                                    transform = "identity")))
+check_error(res, "'theta' must be a data.frame.")
+
+res <- assertError(
+    SimInf:::if2_check_theta(
+                 theta = data.frame(beta = 1),
+                 rw_sd = data.frame(parameter = c("beta", "gamma"),
+                                    sd = c(1, 2),
+                                    transform = c("log", "identity"))))
+check_error(res, "All parameters in 'rw_sd' must be in 'theta'.")
+
+res <- assertError(
+    SimInf:::if2_check_theta(
+                 theta = data.frame(beta = c(1, 2),
+                                    gamma = c(3, Inf)),
+                 rw_sd = data.frame(parameter = c("beta", "gamma"),
+                                    sd = c(1, 2),
+                                    transform = c("log", "identity"))))
+check_error(res, "All values in 'theta' must be finite.")
+
+## Check that a valid rw_sd argument returns a matrix.
+stopifnot(identical(
+    SimInf:::if2_check_theta(
+                 theta = data.frame(beta = c(1, 2),
+                                    gamma = c(3, 4)),
+                 rw_sd = data.frame(parameter = c("beta", "gamma"),
+                                    sd = c(1, 2),
+                                    transform = c("log", "identity"))),
+    matrix(data = c(1, 3, 2, 4),
+           nrow = 2,
+           dimnames = list(c("beta", "gamma"), NULL))))
