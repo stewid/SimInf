@@ -625,18 +625,21 @@ setMethod(
                  call. = FALSE)
         }
 
+        data <- split_data(model, data)
+        tspan <- split_tspan(model, data)
+        events <- split_events(model@events, tspan[, 2] - 1)
+        obs_process <- pfilter_obs_process(model, obs_process, data)
+        rw_sd <- parse_rw_sd(rw_sd)
+        pars <- match_target(model, rw_sd)
+        theta <- if2_check_theta(theta, rw_sd)
+        n_particles <- ncolb(theta)
         n_particles <- check_n_particles(n_particles)
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
         cooling_rate <- cooling_fraction^(1 / 50)
-        data <- split_data(model, data)
-        tspan <- split_tspan(model, data)
-        model@tspan <- tspan[, 2]
-        events <- split_events(model@events, tspan[, 2] - 1)
-        verbose <- check_verbose(verbose)
-        obs_process <- pfilter_obs_process(model, obs_process, data)
         init_model <- check_init_model(init_model)
-        post_particle <- check_post_particle(post_particle)
+        post_perturbation <- check_post_perturbation(post_perturbation)
+        verbose <- check_verbose(verbose)
 
         loglik <- rep(NA_real_, n_iterations)
         ess <- matrix(NA_real_, nrow = nrow(tspan), ncol = n_iterations)
