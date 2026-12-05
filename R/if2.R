@@ -632,8 +632,7 @@ setMethod(
         rw_sd <- parse_rw_sd(rw_sd)
         pars <- match_target(model, rw_sd)
         theta <- if2_check_theta(theta, rw_sd)
-        n_particles <- ncolb(theta)
-        n_particles <- check_n_particles(n_particles)
+        n_particles <- check_n_particles(ncol(theta))
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
         cooling_rate <- cooling_fraction^(1 / 50)
@@ -641,44 +640,19 @@ setMethod(
         post_perturbation <- check_post_perturbation(post_perturbation)
         verbose <- check_verbose(verbose)
 
-        loglik <- rep(NA_real_, n_iterations)
-        ess <- matrix(NA_real_, nrow = nrow(tspan), ncol = n_iterations)
-        for (i in seq_len(n_iterations)) {
-            cooling <- cooling_rate^(i - 1L)
-
-            out <- if2_internal(model = model,
-                                events = events,
-                                obs_process = obs_process,
-                                data = data,
-                                n_particles = n_particles,
-                                tspan = tspan,
-                                cooling = cooling,
-                                init_model = init_model,
-                                post_particle = post_particle)
-
-            loglik[i] <- out$loglik
-            ess[, i] <- out$ess
-            if (!isTRUE(out$ok)) {
-                warning(sprintf(
-                    "Degenerate swarm at iteration %i at interval %i",
-                    i, min(which(is.na(out$ess)))),
-                    call. = FALSE)
-            }
-
-            if (isTRUE(i %% verbose == 0L)) {
-                message(sprintf(
-                    "Iteration: %i of %i. Time: %s. Loglik: %.3f",
-                    i, n_iterations, format(Sys.time(), "%T"),
-                    loglik[i]))
-            }
-        }
-
-        methods::new("SimInf_if2",
-                     model = model,
+        if2_internal(model = model,
+                     events = events,
+                     obs_process = obs_process,
+                     data = data,
+                     rw_sd = rw_sd,
+                     theta = theta,
+                     pars = pars,
                      n_particles = n_particles,
-                     cooling_fraction = cooling_fraction,
-                     loglik = loglik,
-                     ess = ess)
+                     tspan = tspan,
+                     cooling_rate = cooling_rate,
+                     init_model = init_model,
+                     post_perturbation = post_perturbation,
+                     verbose = verbose)
     }
 )
 
