@@ -85,6 +85,40 @@ E_observed <- SimInf:::E_from_data_frame(
 
 stopifnot(identical(E_observed, as.matrix(E)))
 
+## Check the internal function to create a shift matrix N from a
+## data.frame.
+res <- assertError(SimInf:::N_from_data_frame(1, "S"))
+check_error(res, "'N' must be a data.frame.")
+
+res <- assertError(
+    SimInf:::N_from_data_frame(
+                 data.frame(shift = 1,
+                            value = 2),
+                 "S"))
+check_error(res, "Missing columns in 'N'.")
+
+res <- assertError(
+    SimInf:::N_from_data_frame(
+                 data.frame(compartment = "S",
+                            value = 2),
+                 "S"))
+check_error(res, "Missing columns in 'N'.")
+
+res <- assertError(
+    SimInf:::N_from_data_frame(
+                 data.frame(compartment = "S",
+                            shift = 1),
+                 "S"))
+check_error(res, "Missing columns in 'N'.")
+
+res <- assertError(
+    SimInf:::N_from_data_frame(
+                 data.frame(compartment = "S1",
+                            shift = 1,
+                            value = 2),
+                 "S"))
+check_error(res, "Invalid compartment in 'N'.")
+
 ## Check valid_SimInf_events_object
 events <- SimInf_events(E = E, N = N)
 stopifnot(isTRUE(SimInf:::valid_SimInf_events_object(events)))
