@@ -503,6 +503,12 @@ if2_check_theta <- function(theta, rw_sd) {
     theta
 }
 
+check_post_perturbation <- function(post_perturbation) {
+    if (!is.null(post_perturbation))
+        post_perturbation <- match.fun(post_perturbation)
+    post_perturbation
+}
+
 ##' Iterated filtering algorithm
 ##'
 ##' @param model The model to simulate data from.
