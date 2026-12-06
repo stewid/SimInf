@@ -367,11 +367,14 @@ if2_ldata <- function(model,
 
         ## Carry the final state of the interval over to the next
         ## interval, and let each particle inherit the state and the
-        ## parameter value of its resampled ancestor.
+        ## parameter value of its resampled ancestor. Copy v0 only if
+        ## its dimensions are greater than zero.
         model@u0[] <- x@U
         model@u0[] <- model@u0[, out$ancestor]
-        model@v0[] <- x@V
-        model@v0[] <- model@v0[, out$ancestor]
+        if (isFALSE(identical(dim(model@v0), c(0L, 0L)))) {
+            model@v0[] <- x@V
+            model@v0[] <- model@v0[, out$ancestor]
+        }
         theta[] <- theta[, out$ancestor]
     }
 
