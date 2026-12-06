@@ -350,26 +350,7 @@ if2_ldata <- function(model,
 
         ## Propagate and set the weight for the particles.
         x <- if2_run_interval(m, model, post_perturbation)
-        if (is.function(obs_process)) {
-            w <- obs_process(x, data[[i]])
-        } else {
-            e <- new.env(parent = baseenv())
-
-            assign(x = obs_process$par,
-                   value = data[[i]][, obs_process$par_i],
-                   pos = e)
-
-            for (j in seq_along(obs_process$slots)) {
-                s <- obs_process$slots[[j]]$slot
-                v <- slot(x, s)[obs_process$slots[[j]]$i, ]
-                n <- obs_process$slots[[j]]$name
-                assign(x = n, value = v, pos = e)
-            }
-
-            expr <- obs_process$expr
-            e$expr <- expr
-            w <- evalq(eval(parse(text = expr)), envir = e)
-        }
+        w <- obs_process(x, data[[i]])
 
         out <- pfilter_normalise_weights(w, n_particles)
         if (is.null(out)) {
@@ -509,10 +490,29 @@ check_post_perturbation <- function(post_perturbation) {
     post_perturbation
 }
 
+check_obs_process <- function(obs_process) {
+    if (is.function(obs_process))
+        return(match.fun(obs_process))
+    stop("'obs_process' must be a function.", call. = FALSE)
+}
+
 ##' Iterated filtering algorithm
 ##'
 ##' @param model The model to simulate data from.
-##' @template obs_process-param
+##' @param obs_process A function that evaluates the probability
+##'     density of the observations given the simulated states. The
+##'     first argument passed to the function is the result from a run
+##'     of the model for the current time interval: a trajectory with
+##'     one replicate per particle for that time-point, see
+##'     \code{\link{trajectory,SimInf_model-method}}. The second
+##'     argument is a \code{data.frame} containing the rows in
+##'     \code{data} for the time-point that the function is called
+##'     for. The function must return a numeric vector with one entry
+##'     per replicate, containing the log of the density of the
+##'     observation. A value of \code{-Inf} is valid and means that
+##'     the observation is impossible for that replicate, in which case
+##'     the replicate is assigned zero weight. \code{NA}, \code{NaN}
+##'     and \code{+Inf} raise an error.
 ##' @template data-param
 ##' @param rw_sd A formula, or a list or vector of formulas, that
 ##'     specifies the parameter random-walk proposals for the iterated
@@ -633,13 +633,13 @@ setMethod(
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
         cooling_rate <- cooling_fraction^(1 / 50)
+        obs_process <- check_obs_process(obs_process)
         init_model <- check_init_model(init_model)
         post_perturbation <- check_post_perturbation(post_perturbation)
         verbose <- check_verbose(verbose)
 
         data <- split_data(model, data)
         tspan <- split_tspan(model, data)
-        obs_process <- pfilter_obs_process(model, obs_process, data)
         if (pars$target == "ldata") {
             n_events <- length(model@events@event)
             model <- replicate_first_node(model, n_particles, n_events)
