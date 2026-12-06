@@ -625,12 +625,9 @@ setMethod(
                  call. = FALSE)
         }
 
-        data <- split_data(model, data)
-        tspan <- split_tspan(model, data)
-        events <- split_events(model@events, tspan[, 2] - 1)
-        obs_process <- pfilter_obs_process(model, obs_process, data)
         rw_sd <- parse_rw_sd(rw_sd)
         pars <- match_target(model, rw_sd)
+        rw_sd$pars <- pars$pars
         theta <- if2_check_theta(theta, rw_sd)
         n_particles <- check_n_particles(ncol(theta))
         n_iterations <- check_n_iterations(n_iterations, FALSE)
@@ -640,14 +637,24 @@ setMethod(
         post_perturbation <- check_post_perturbation(post_perturbation)
         verbose <- check_verbose(verbose)
 
+        data <- split_data(model, data)
+        tspan <- split_tspan(model, data)
+        obs_process <- pfilter_obs_process(model, obs_process, data)
+        if (pars$target == "ldata") {
+            n_events <- length(model@events@event)
+            model <- replicate_first_node(model, n_particles, n_events)
+        }
+        events <- split_events(model@events, tspan[, 2] - 1)
+
         if2_internal(model = model,
                      events = events,
                      obs_process = obs_process,
                      data = data,
                      rw_sd = rw_sd,
                      theta = theta,
-                     pars = pars,
+                     target = pars$target,
                      n_particles = n_particles,
+                     n_iterations = n_iterations,
                      tspan = tspan,
                      cooling_rate = cooling_rate,
                      init_model = init_model,
