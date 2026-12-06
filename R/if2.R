@@ -212,7 +212,7 @@ if2_gdata <- function(model,
         for (j in seq_len(nrow(proposals))) {
             theta[j, ] <- rnorm(n = n_particles,
                                 mean = theta[j, ],
-                                sd = cooling * proposals$rw_sd[j])
+                                sd = cooling * proposals$sd[j])
         }
 
         ## Loop over the particles.
@@ -339,7 +339,7 @@ if2_ldata <- function(model,
         for (j in seq_len(nrow(proposals))) {
             theta[j, ] <- rnorm(n = n_particles,
                                 mean = theta[j, ],
-                                sd = cooling * proposals$rw_sd[j])
+                                sd = cooling * proposals$sd[j])
 
             m@ldata[proposals$parameter[j], ] <- switch(
                 proposals$transform[j],
