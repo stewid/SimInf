@@ -475,7 +475,7 @@ parse_rw_sd <- function(rw_sd) {
 
 if2_partrans_to_est <- function(theta, transform) {
     ## Transform values from the natural scale according to the
-    ## transform specified in rw_sd.
+    ## transform specified in transform.
     for (i in seq_along(transform)) {
         if (transform[i] == "log") {
             if (any(theta[, i] <= 0)) {
@@ -492,6 +492,20 @@ if2_partrans_to_est <- function(theta, transform) {
             }
 
             theta[, i] <- qlogis(theta[, i])
+        }
+    }
+
+    theta
+}
+
+if2_partrans_from_est <- function(theta, transform) {
+    ## Transform values from the estimation scale according to the
+    ## transform specified in transform.
+    for (i in seq_along(transform)) {
+        if (transform[i] == "log") {
+            theta[, i] <- exp(theta[, i])
+        } else if (transform[i] == "logit") {
+            theta[, i] <- plogis(theta[, i])
         }
     }
 

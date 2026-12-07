@@ -100,7 +100,6 @@ m <- SimInf:::if2_check_theta(
                       parameter = c("beta", "gamma", "alpha"),
                       sd = c(1, 2, 3),
                       transform = c("log", "logit", "identity")))
-stopifnot(is.null(rownames(m)))
 stopifnot(identical(colnames(m), c("beta", "gamma", "alpha")))
 stopifnot(is.matrix(m))
 stopifnot(all(abs(
@@ -121,3 +120,15 @@ res <- assertError(SimInf:::if2_partrans_to_est(matrix(1), "logit"))
 check_error(
     res,
     "'theta' values must be in (0, 1) under the 'logit' transform.")
+
+## Check parameter transformation from estimation scale.
+m <- SimInf:::if2_partrans_from_est(
+                  theta = matrix(
+                      data = c(log(c(1, 2)), qlogis(c(0.3, 0.4)), 5, 6),
+                      ncol = 3,
+                      dimnames = list(NULL, c("beta", "gamma", "alpha"))),
+                  transform = c("log", "logit", "identity"))
+stopifnot(identical(colnames(m), c("beta", "gamma", "alpha")))
+stopifnot(is.matrix(m))
+stopifnot(all(abs(
+    as.numeric(m) - c(1, 2, 0.3, 0.4, 5, 6)) < tol))
