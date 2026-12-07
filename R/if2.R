@@ -473,6 +473,31 @@ parse_rw_sd <- function(rw_sd) {
     rw_sd
 }
 
+if2_partrans_to_est <- function(theta, transform) {
+    ## Transform values from the natural scale according to the
+    ## transform specified in rw_sd.
+    for (i in seq_along(transform)) {
+        if (transform[i] == "log") {
+            if (any(theta[, i] <= 0)) {
+                stop("'theta' values must be > 0 under the 'log' transform.",
+                     call. = FALSE)
+            }
+
+            theta[, i] <- log(theta[, i])
+        } else if (transform[i] == "logit") {
+            if (any(theta[, i] <= 0) || any(theta[, i] >= 1)) {
+                stop("'theta' values must be in (0, 1) under the ",
+                     "'logit' transform.",
+                     call. = FALSE)
+            }
+
+            theta[, i] <- qlogis(theta[, i])
+        }
+    }
+
+    theta
+}
+
 if2_check_theta <- function(theta, rw_sd) {
     if (!is.data.frame(theta)) {
         stop("'theta' must be a data.frame.",

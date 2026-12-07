@@ -20,6 +20,9 @@ library(SimInf)
 library(tools)
 source("util/check.R")
 
+## Define a tolerance
+tol <- 1e-8
+
 ## Specify the number of threads to use.
 set_num_threads(1)
 
@@ -88,13 +91,33 @@ res <- assertError(
 check_error(res, "All values in 'theta' must be finite.")
 
 ## Check that a valid rw_sd argument returns a matrix.
-stopifnot(identical(
-    SimInf:::if2_check_theta(
-                 theta = data.frame(beta = c(1, 2),
-                                    gamma = c(3, 4)),
-                 rw_sd = data.frame(parameter = c("beta", "gamma"),
-                                    sd = c(1, 2),
-                                    transform = c("log", "identity"))),
-    matrix(data = c(1, 3, 2, 4),
-           nrow = 2,
-           dimnames = list(c("beta", "gamma"), NULL))))
+m <- SimInf:::if2_check_theta(
+                  theta = data.frame(
+                      beta = c(1, 2),
+                      gamma = c(0.3, 0.4),
+                      alpha = c(5, 6)),
+                  rw_sd = data.frame(
+                      parameter = c("beta", "gamma", "alpha"),
+                      sd = c(1, 2, 3),
+                      transform = c("log", "logit", "identity")))
+stopifnot(is.null(rownames(m)))
+stopifnot(identical(colnames(m), c("beta", "gamma", "alpha")))
+stopifnot(is.matrix(m))
+stopifnot(all(abs(
+    as.numeric(m) - c(log(c(1, 2)), qlogis(c(0.3, 0.4)), 5, 6)) < tol))
+
+## Check that an invalid argument to partrans raises an error.
+res <- assertError(SimInf:::if2_partrans_to_est(matrix(-1), "log"))
+check_error(
+    res,
+    "'theta' values must be > 0 under the 'log' transform.")
+
+res <- assertError(SimInf:::if2_partrans_to_est(matrix(-1), "logit"))
+check_error(
+    res,
+    "'theta' values must be in (0, 1) under the 'logit' transform.")
+
+res <- assertError(SimInf:::if2_partrans_to_est(matrix(1), "logit"))
+check_error(
+    res,
+    "'theta' values must be in (0, 1) under the 'logit' transform.")
