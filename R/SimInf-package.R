@@ -52,6 +52,7 @@
 ##' @importFrom stats logLik
 ##' @importFrom stats optim
 ##' @importFrom stats plogis
+##' @importFrom stats qlogis
 ##' @importFrom stats quantile
 ##' @importFrom stats rgamma
 ##' @importFrom stats rlnorm
