@@ -155,7 +155,7 @@ if2_gdata <- function(model,
                       obs_process,
                       data,
                       theta,
-                      proposals,
+                      rw_sd,
                       n_particles,
                       tspan,
                       cooling,
@@ -214,7 +214,7 @@ if2_gdata <- function(model,
             model@events <- events[[i]]
 
         ## Perturb the parameters for the coming interval.
-        theta <- if2_perturb_theta(theta, cooling, proposals$sd)
+        theta <- if2_perturb_theta(theta, cooling, rw_sd$sd)
 
         ## Loop over the particles.
         w <- numeric(n_particles)
@@ -225,9 +225,9 @@ if2_gdata <- function(model,
             m@v0[] <- V[, p]
 
             ## Assign the perturbed parameters for the particle.
-            m@gdata[proposals$parameter] <-
+            m@gdata[rw_sd$parameter] <-
                 if2_partrans_from_est(theta[p, , drop = FALSE],
-                                      proposals$transform)
+                                      rw_sd$transform)
 
             ## Propagate and set the weight for the particle.
             x <- if2_run_interval(m, model, post_perturbation)
@@ -279,7 +279,7 @@ if2_ldata <- function(model,
                       obs_process,
                       data,
                       theta,
-                      proposals,
+                      rw_sd,
                       n_particles,
                       tspan,
                       cooling,
@@ -333,9 +333,9 @@ if2_ldata <- function(model,
             m@events <- events[[i]]
 
         ## Perturb the parameters for the coming interval.
-        theta <- if2_perturb_theta(theta, cooling, proposals$sd)
-        m@ldata[proposals$parameter, ] <-
-            if2_partrans_from_est(theta, proposals$transform)
+        theta <- if2_perturb_theta(theta, cooling, rw_sd$sd)
+        m@ldata[rw_sd$parameter, ] <-
+            if2_partrans_from_est(theta, rw_sd$transform)
 
         ## Propagate and set the weight for the particles.
         x <- if2_run_interval(m, model, post_perturbation)
