@@ -524,34 +524,20 @@ if2_check_theta <- function(theta, rw_sd) {
     }
 
     theta <- theta[, rw_sd$parameter, drop = FALSE]
-    theta <- init_data_matrix(theta)
+    for (i in seq_len(ncol(theta))) {
+        if (!is.numeric(theta[, i])) {
+            stop("All columns in 'theta' must be numeric.",
+                 call. = FALSE)
+        }
+    }
+
+    theta <- t(init_data_matrix(theta))
     if (!all(is.finite(theta))) {
         stop("All values in 'theta' must be finite.",
              call. = FALSE)
     }
 
-    ## Transform values from the natural scale according to the
-    ## transform specified in rw_sd.
-    for (i in seq_len(nrow(rw_sd))) {
-        if (rw_sd$transform[i] == "log") {
-            if (any(theta[i, ] <= 0)) {
-                stop("'theta' values must be > 0 under the 'log' transform.",
-                     call. = FALSE)
-            }
-
-            theta[i, ] <- log(theta[i, ])
-        } else if (rw_sd$transform[i] == "logit") {
-            if (any(theta[i, ] <= 0) || any(theta[i, ] >= 1)) {
-                stop("'theta' values must be in (0, 1) under the ",
-                     "'logit' transform.",
-                     call. = FALSE)
-            }
-
-            theta[i, ] <- qlogis(theta[i, ])
-        }
-    }
-
-    theta
+    if2_partrans_to_est(theta, rw_sd$transform)
 }
 
 check_post_perturbation <- function(post_perturbation) {
@@ -699,7 +685,7 @@ setMethod(
         pars <- match_target(model, rw_sd)
         rw_sd$pars <- pars$pars
         theta <- if2_check_theta(theta, rw_sd)
-        n_particles <- check_n_particles(ncol(theta))
+        n_particles <- check_n_particles(nrow(theta))
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
         cooling_rate <- cooling_fraction^(1 / 50)

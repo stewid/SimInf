@@ -100,6 +100,7 @@ m <- SimInf:::if2_check_theta(
                       parameter = c("beta", "gamma", "alpha"),
                       sd = c(1, 2, 3),
                       transform = c("log", "logit", "identity")))
+stopifnot(is.null(rownames(m)))
 stopifnot(identical(colnames(m), c("beta", "gamma", "alpha")))
 stopifnot(is.matrix(m))
 stopifnot(all(abs(
@@ -128,6 +129,7 @@ m <- SimInf:::if2_partrans_from_est(
                       ncol = 3,
                       dimnames = list(NULL, c("beta", "gamma", "alpha"))),
                   transform = c("log", "logit", "identity"))
+stopifnot(is.null(rownames(m)))
 stopifnot(identical(colnames(m), c("beta", "gamma", "alpha")))
 stopifnot(is.matrix(m))
 stopifnot(all(abs(
