@@ -210,8 +210,8 @@ if2_gdata <- function(model,
 
         ## Perturb the parameters for the coming interval.
         for (j in seq_len(nrow(proposals))) {
-            theta[j, ] <- rnorm(n = n_particles,
-                                mean = theta[j, ],
+            theta[, j] <- rnorm(n = n_particles,
+                                mean = theta[, j],
                                 sd = cooling * proposals$sd[j])
         }
 
@@ -227,9 +227,9 @@ if2_gdata <- function(model,
             for (j in seq_len(nrow(proposals))) {
                 m@gdata[proposals$parameter[j]] <- switch(
                     proposals$transform[j],
-                    "log" = exp(theta[j, p]),
-                    "logit" = plogis(theta[j, p]),
-                    theta[j, p])
+                    "log" = exp(theta[p, j]),
+                    "logit" = plogis(theta[p, j]),
+                    theta[p, j])
             }
 
             ## Propagate and set the weight for the particle.
@@ -266,7 +266,7 @@ if2_gdata <- function(model,
         ## parameter value of its resampled ancestor.
         U[] <- U[, out$ancestor]
         V[] <- V[, out$ancestor]
-        theta[] <- theta[, out$ancestor]
+        theta[] <- theta[out$ancestor, ]
     }
 
     list(ok = TRUE,
@@ -337,15 +337,15 @@ if2_ldata <- function(model,
 
         ## Perturb the parameters for the coming interval.
         for (j in seq_len(nrow(proposals))) {
-            theta[j, ] <- rnorm(n = n_particles,
-                                mean = theta[j, ],
+            theta[, j] <- rnorm(n = n_particles,
+                                mean = theta[, j],
                                 sd = cooling * proposals$sd[j])
 
             m@ldata[proposals$parameter[j], ] <- switch(
                 proposals$transform[j],
-                "log" = exp(theta[j, ]),
-                "logit" = plogis(theta[j, ]),
-                theta[j, ])
+                "log" = exp(theta[, j]),
+                "logit" = plogis(theta[, j]),
+                theta[, j])
         }
 
         ## Propagate and set the weight for the particles.
@@ -375,7 +375,7 @@ if2_ldata <- function(model,
             model@v0[] <- x@V
             model@v0[] <- model@v0[, out$ancestor]
         }
-        theta[] <- theta[, out$ancestor]
+        theta[] <- theta[out$ancestor, ]
     }
 
     list(ok = TRUE,
