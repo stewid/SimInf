@@ -225,13 +225,9 @@ if2_gdata <- function(model,
             m@v0[] <- V[, p]
 
             ## Assign the perturbed parameters for the particle.
-            for (j in seq_len(nrow(proposals))) {
-                m@gdata[proposals$parameter[j]] <- switch(
-                    proposals$transform[j],
-                    "log" = exp(theta[p, j]),
-                    "logit" = plogis(theta[p, j]),
-                    theta[p, j])
-            }
+            m@gdata[proposals$parameter] <-
+                if2_partrans_from_est(theta[p, , drop = FALSE],
+                                      proposals$transform)
 
             ## Propagate and set the weight for the particle.
             x <- if2_run_interval(m, model, post_perturbation)
@@ -338,14 +334,8 @@ if2_ldata <- function(model,
 
         ## Perturb the parameters for the coming interval.
         theta <- if2_perturb_theta(theta, cooling, proposals$sd)
-
-        for (j in seq_len(nrow(proposals))) {
-            m@ldata[proposals$parameter[j], ] <- switch(
-                proposals$transform[j],
-                "log" = exp(theta[, j]),
-                "logit" = plogis(theta[, j]),
-                theta[, j])
-        }
+        m@ldata[proposals$parameter, ] <-
+            if2_partrans_from_est(theta, proposals$transform)
 
         ## Propagate and set the weight for the particles.
         x <- if2_run_interval(m, model, post_perturbation)
