@@ -692,7 +692,6 @@ setMethod(
         n_particles <- check_n_particles(nrow(theta))
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
-        cooling_rate <- cooling_fraction^(1 / 50)
         obs_process <- check_obs_process(obs_process)
         init_model <- check_init_model(init_model)
         post_perturbation <- check_post_perturbation(post_perturbation)
@@ -716,7 +715,7 @@ setMethod(
                      n_particles = n_particles,
                      n_iterations = n_iterations,
                      tspan = tspan,
-                     cooling_rate = cooling_rate,
+                     cooling_fraction = cooling_fraction,
                      init_model = init_model,
                      post_perturbation = post_perturbation,
                      verbose = verbose)
