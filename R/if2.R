@@ -214,11 +214,7 @@ if2_gdata <- function(model,
             model@events <- events[[i]]
 
         ## Perturb the parameters for the coming interval.
-        for (j in seq_len(nrow(proposals))) {
-            theta[, j] <- rnorm(n = n_particles,
-                                mean = theta[, j],
-                                sd = cooling * proposals$sd[j])
-        }
+        theta <- if2_perturb_theta(theta, cooling, proposals$sd)
 
         ## Loop over the particles.
         w <- numeric(n_particles)
@@ -341,11 +337,9 @@ if2_ldata <- function(model,
             m@events <- events[[i]]
 
         ## Perturb the parameters for the coming interval.
-        for (j in seq_len(nrow(proposals))) {
-            theta[, j] <- rnorm(n = n_particles,
-                                mean = theta[, j],
-                                sd = cooling * proposals$sd[j])
+        theta <- if2_perturb_theta(theta, cooling, proposals$sd)
 
+        for (j in seq_len(nrow(proposals))) {
             m@ldata[proposals$parameter[j], ] <- switch(
                 proposals$transform[j],
                 "log" = exp(theta[, j]),
@@ -476,6 +470,16 @@ parse_rw_sd <- function(rw_sd) {
     }
 
     rw_sd
+}
+
+if2_perturb_theta <- function(theta, cooling, sd) {
+    for (j in seq_along(sd)) {
+        theta[, j] <- rnorm(n = nrow(theta),
+                            mean = theta[, j],
+                            sd = cooling * sd[j])
+    }
+
+    theta
 }
 
 if2_partrans_to_est <- function(theta, transform) {
