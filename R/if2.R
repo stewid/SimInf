@@ -217,7 +217,7 @@ if2_gdata <- function(model,
         theta <- if2_perturb_theta(theta, cooling, rw_sd$sd)
 
         ## Loop over the particles.
-        w <- numeric(n_particles)
+        w <- rep(NA_real_, n_particles)
         for (p in seq_len(n_particles)) {
             ## Initialise the model.
             m <- model
