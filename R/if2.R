@@ -680,6 +680,11 @@ setMethod(
                  call. = FALSE)
         }
 
+        if (!identical(model@replicates, 1L)) {
+            stop("'if2' must run a model with one replicate.",
+                 call. = FALSE)
+        }
+
         rw_sd <- parse_rw_sd(rw_sd)
         pars <- match_target(model, rw_sd)
         rw_sd$pars <- pars$pars
