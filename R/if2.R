@@ -18,11 +18,15 @@
 
 ##' Class \code{SimInf_if2}
 ##'
-##' Storage class for the results of iterated filtering (IF2) on a
+##' Storage class for the results of iterated filtering on a
 ##' \code{SimInf_model}, see \code{\link{if2}}.
 ##'
 ##' @slot model The \code{SimInf_model} object to estimate parameters
 ##'     in.
+##' @slot target Character vector (\code{"gdata"} or \code{"ldata"})
+##'     that determines if the iterated filtering algorithm estimates
+##'     parameters in \code{model@@gdata} (global data) or in
+##'     \code{model@@ldata} (local data).
 ##' @slot n_particles An integer with the number of particles in the
 ##'     parameter swarm.
 ##' @slot cooling_fraction A numeric scalar with the fraction of the
@@ -44,6 +48,7 @@
 setClass(
     "SimInf_if2",
     slots = c(model = "SimInf_model",
+              target = "character",
               n_particles = "integer",
               cooling_fraction = "numeric",
               loglik = "numeric",

@@ -5,7 +5,7 @@
 \alias{SimInf_if2-class}
 \title{Class \code{SimInf_if2}}
 \description{
-Storage class for the results of iterated filtering (IF2) on a
+Storage class for the results of iterated filtering on a
 \code{SimInf_model}, see \code{\link{if2}}.
 }
 \section{Slots}{
@@ -13,6 +13,11 @@ Storage class for the results of iterated filtering (IF2) on a
 \describe{
 \item{\code{model}}{The \code{SimInf_model} object to estimate parameters
 in.}
+
+\item{\code{target}}{Character vector (\code{"gdata"} or \code{"ldata"})
+that determines if the iterated filtering algorithm estimates
+parameters in \code{model@gdata} (global data) or in
+\code{model@ldata} (local data).}
 
 \item{\code{n_particles}}{An integer with the number of particles in the
 parameter swarm.}
