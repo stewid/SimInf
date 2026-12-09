@@ -443,6 +443,7 @@ if2_internal <- function(model,
         theta <- out$theta
         trace_theta[, , i + 1L] <- if2_partrans_from_est(theta, rw_sd$transform)
         cond_loglik[, i] <- out$cond_loglik
+        ess[, i] <- out$ess
 
         if (!isTRUE(out$ok)) {
             warning(sprintf(
