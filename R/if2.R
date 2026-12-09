@@ -51,7 +51,8 @@ setClass(
               target = "character",
               n_particles = "integer",
               cooling_fraction = "numeric",
-              loglik = "numeric",
+              theta = "array",
+              cond_loglik = "matrix",
               ess = "matrix")
 )
 
@@ -225,7 +226,7 @@ if2_gdata <- function(model,
             m@v0[] <- V[, p]
 
             ## Assign the perturbed parameters for the particle.
-            m@gdata[rw_sd$parameter] <-
+            m@gdata[rw_sd$pars] <-
                 if2_partrans_from_est(theta[p, , drop = FALSE],
                                       rw_sd$transform)
 
@@ -334,8 +335,8 @@ if2_ldata <- function(model,
 
         ## Perturb the parameters for the coming interval.
         theta <- if2_perturb_theta(theta, cooling, rw_sd$sd)
-        m@ldata[rw_sd$parameter, ] <-
-            if2_partrans_from_est(theta, rw_sd$transform)
+        m@ldata[rw_sd$pars, ] <-
+            t(if2_partrans_from_est(theta, rw_sd$transform))
 
         ## Propagate and set the weight for the particles.
         x <- if2_run_interval(m, model, post_perturbation)
@@ -371,6 +372,84 @@ if2_ldata <- function(model,
          theta = theta,
          cond_loglik = cond_loglik,
          ess = ess)
+}
+
+if2_internal <- function(model,
+                         events,
+                         obs_process,
+                         data,
+                         rw_sd,
+                         theta,
+                         target,
+                         n_particles,
+                         n_iterations,
+                         tspan,
+                         cooling_fraction,
+                         init_model,
+                         post_perturbation,
+                         verbose) {
+    if2_fn <- switch(target,
+                     "gdata" = if2_gdata,
+                     "ldata" = if2_ldata,
+                     stop("Unknown target: ", target, call. = FALSE))
+
+    n_tspan <- nrow(tspan)
+    cond_loglik <- matrix(NA_real_, nrow = n_tspan, ncol = n_iterations)
+    ess <- matrix(NA_real_, nrow = n_tspan, ncol = n_iterations)
+
+    trace_theta <- array(
+        data = NA_real_,
+        dim = c(n_particles, ncol(theta), n_iterations + 1L),
+        dimnames = list(particle = NULL,
+                        parameter = colnames(theta),
+                        iteration = seq(from = 0L, to = n_iterations)))
+
+    trace_theta[, , 1L] <- if2_partrans_from_est(theta, rw_sd$transform)
+
+    cooling_rate <- cooling_fraction^(1 / 50)
+    for (i in seq_len(n_iterations)) {
+        cooling <- cooling_rate^(i - 1L)
+
+        out <- if2_fn(model = model,
+                      events = events,
+                      obs_process = obs_process,
+                      data = data,
+                      theta = theta,
+                      rw_sd = rw_sd,
+                      n_particles = n_particles,
+                      tspan = tspan,
+                      cooling = cooling,
+                      init_model = init_model,
+                      post_perturbation = post_perturbation)
+
+        theta <- out$theta
+        trace_theta[, , i + 1L] <- if2_partrans_from_est(theta, rw_sd$transform)
+        cond_loglik[, i] <- out$cond_loglik
+
+        if (!isTRUE(out$ok)) {
+            warning(sprintf(
+                "Degenerate swarm at iteration %i at interval %i",
+                i, min(which(is.na(out$ess)))),
+                call. = FALSE)
+            stop("Not implemented.")
+        }
+
+        if (isTRUE(i %% verbose == 0L)) {
+            message(sprintf(
+                "Iteration: %i of %i. Time: %s. Loglik: %.3f",
+                i, n_iterations, format(Sys.time(), "%T"),
+                sum(out$cond_loglik, na.rm = TRUE)))
+        }
+    }
+
+    methods::new("SimInf_if2",
+                 model = model,
+                 target = target,
+                 n_particles = n_particles,
+                 cooling_fraction = cooling_fraction,
+                 theta = trace_theta,
+                 cond_loglik = cond_loglik,
+                 ess = ess)
 }
 
 ##' Parse the 'rw_sd' argument for iterated filtering
@@ -749,6 +828,6 @@ setMethod(
     "logLik",
     signature(object = "SimInf_if2"),
     function(object) {
-        tail(object@loglik, n = 1)
+        sum(object@cond_loglik[, ncol(object@cond_loglik)], na.rm = TRUE)
     }
 )
