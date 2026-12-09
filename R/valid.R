@@ -19,6 +19,16 @@
 ## You should have received a copy of the GNU General Public License
 ## along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+valid_adaptmix <- function(object) {
+    if (length(object@adaptmix) != 1L ||
+        object@adaptmix <= 0 ||
+        object@adaptmix >= 1) {
+        return("'adaptmix' must be a value >= 0 and <= 1.")
+    }
+
+    character(0)
+}
+
 valid_replicates <- function(object) {
     if (any(length(object@replicates) != 1L,
             anyNA(object@replicates),
@@ -40,6 +50,15 @@ valid_replicates <- function(object) {
         ncol(object@V_sparse) != expected_cols) {
         return(paste("The number of columns in 'V_sparse' must equal",
                      "length(tspan) * replicates."))
+    }
+
+    character(0)
+}
+
+valid_target <- function(object) {
+    if (all(!identical(object@target, "gdata"),
+            !identical(object@target, "ldata"))) {
+        return("'target' must be 'gdata' or 'ldata'.")
     }
 
     character(0)
