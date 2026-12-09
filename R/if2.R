@@ -245,7 +245,7 @@ if2_gdata <- function(model,
 
             ## Assign the perturbed parameters for the particle.
             m@gdata[rw_sd$pars] <-
-                if2_partrans_from_est(theta[p, , drop = FALSE],
+                if2_partrans_from_est(theta[, p, drop = FALSE],
                                       rw_sd$transform)
 
             ## Propagate and set the weight for the particle.
@@ -282,7 +282,7 @@ if2_gdata <- function(model,
         ## parameter value of its resampled ancestor.
         U[] <- U[, out$ancestor]
         V[] <- V[, out$ancestor]
-        theta[] <- theta[out$ancestor, ]
+        theta[] <- theta[, out$ancestor]
     }
 
     list(ok = TRUE,
@@ -354,7 +354,7 @@ if2_ldata <- function(model,
         ## Perturb the parameters for the coming interval.
         theta <- if2_perturb_theta(theta, cooling, rw_sd$sd)
         m@ldata[rw_sd$pars, ] <-
-            t(if2_partrans_from_est(theta, rw_sd$transform))
+            if2_partrans_from_est(theta, rw_sd$transform)
 
         ## Propagate and set the weight for the particles.
         x <- if2_run_interval(m, model, post_perturbation)
@@ -383,7 +383,7 @@ if2_ldata <- function(model,
             model@v0[] <- x@V
             model@v0[] <- model@v0[, out$ancestor]
         }
-        theta[] <- theta[out$ancestor, ]
+        theta[] <- theta[, out$ancestor]
     }
 
     list(ok = TRUE,
@@ -417,12 +417,12 @@ if2_internal <- function(model,
 
     trace_theta <- array(
         data = NA_real_,
-        dim = c(n_particles, ncol(theta), n_iterations + 1L),
+        dim = c(n_particles, nrow(theta), n_iterations + 1L),
         dimnames = list(particle = NULL,
-                        parameter = colnames(theta),
+                        parameter = rownames(theta),
                         iteration = seq(from = 0L, to = n_iterations)))
 
-    trace_theta[, , 1L] <- if2_partrans_from_est(theta, rw_sd$transform)
+    trace_theta[, , 1L] <- t(if2_partrans_from_est(theta, rw_sd$transform))
 
     cooling_rate <- cooling_fraction^(1 / 50)
     for (i in seq_len(n_iterations)) {
@@ -441,7 +441,8 @@ if2_internal <- function(model,
                       post_perturbation = post_perturbation)
 
         theta <- out$theta
-        trace_theta[, , i + 1L] <- if2_partrans_from_est(theta, rw_sd$transform)
+        trace_theta[, , i + 1L] <-
+            t(if2_partrans_from_est(theta, rw_sd$transform))
         cond_loglik[, i] <- out$cond_loglik
         ess[, i] <- out$ess
 
@@ -562,8 +563,8 @@ parse_rw_sd <- function(rw_sd) {
 
 if2_perturb_theta <- function(theta, cooling, sd) {
     for (j in seq_along(sd)) {
-        theta[, j] <- rnorm(n = nrow(theta),
-                            mean = theta[, j],
+        theta[j, ] <- rnorm(n = ncol(theta),
+                            mean = theta[j, ],
                             sd = cooling * sd[j])
     }
 
@@ -575,20 +576,20 @@ if2_partrans_to_est <- function(theta, transform) {
     ## transform specified in transform.
     for (i in seq_along(transform)) {
         if (transform[i] == "log") {
-            if (any(theta[, i] <= 0)) {
+            if (any(theta[i, ] <= 0)) {
                 stop("'theta' values must be > 0 under the 'log' transform.",
                      call. = FALSE)
             }
 
-            theta[, i] <- log(theta[, i])
+            theta[i, ] <- log(theta[i, ])
         } else if (transform[i] == "logit") {
-            if (any(theta[, i] <= 0) || any(theta[, i] >= 1)) {
+            if (any(theta[i, ] <= 0) || any(theta[i, ] >= 1)) {
                 stop("'theta' values must be in (0, 1) under the ",
                      "'logit' transform.",
                      call. = FALSE)
             }
 
-            theta[, i] <- qlogis(theta[, i])
+            theta[i, ] <- qlogis(theta[i, ])
         }
     }
 
@@ -600,9 +601,9 @@ if2_partrans_from_est <- function(theta, transform) {
     ## transform specified in transform.
     for (i in seq_along(transform)) {
         if (transform[i] == "log") {
-            theta[, i] <- exp(theta[, i])
+            theta[i, ] <- exp(theta[i, ])
         } else if (transform[i] == "logit") {
-            theta[, i] <- plogis(theta[, i])
+            theta[i, ] <- plogis(theta[i, ])
         }
     }
 
@@ -628,7 +629,7 @@ if2_check_theta <- function(theta, rw_sd) {
         }
     }
 
-    theta <- t(init_data_matrix(theta))
+    theta <- init_data_matrix(theta)
     if (!all(is.finite(theta))) {
         stop("All values in 'theta' must be finite.",
              call. = FALSE)
@@ -787,7 +788,7 @@ setMethod(
         pars <- match_target(model, rw_sd)
         rw_sd$pars <- pars$pars
         theta <- if2_check_theta(theta, rw_sd)
-        n_particles <- check_n_particles(nrow(theta))
+        n_particles <- check_n_particles(ncol(theta))
         n_iterations <- check_n_iterations(n_iterations, FALSE)
         cooling_fraction <- check_cooling_fraction(cooling_fraction)
         obs_process <- check_obs_process(obs_process)
