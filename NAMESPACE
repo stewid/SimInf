@@ -2,6 +2,7 @@
 
 S3method(as.data.frame,SimInf_abc)
 S3method(as.data.frame,SimInf_events)
+S3method(as.data.frame,SimInf_if2)
 S3method(as.data.frame,SimInf_individual_events)
 S3method(as.data.frame,SimInf_pmcmc)
 export("gdata<-")

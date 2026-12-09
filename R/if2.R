@@ -74,6 +74,52 @@ valid_SimInf_if2_object <- function(object) {
 ## Assign the validity method for the SimInf_if2 class.
 setValidity("SimInf_if2", valid_SimInf_if2_object)
 
+setAs(
+    from = "SimInf_if2",
+    to = "data.frame",
+    def = function(from) {
+        ## Transform theta to a matrix.
+        m <- matrix(
+            aperm(from@theta, perm = c(1L, 3L, 2L)),
+            nrow = dim(from@theta)[1L] * dim(from@theta)[3L],
+            dimnames = list(NULL, dimnames(from@theta)[[2L]]))
+
+        ## Combine with iteration.
+        cbind(iteration = rep(seq_len(dim(from@theta)[3L]) - 1L,
+                              each = dim(from@theta)[1L]),
+              as.data.frame(m))
+    }
+)
+
+##' Coerce a \code{SimInf_if2} object to a \code{data.frame}
+##'
+##' Convert the results of an iterated filtering analysis into a
+##' single \code{data.frame}. This function extracts the particle
+##' parameters, and the iteration number for every particle across all
+##' iterations. The initial parameter values are indicated with
+##' iteration 0.
+##'
+##' The resulting \code{data.frame} has one row per particle per
+##' iteration. The columns include:
+##' \itemize{
+##'   \item \code{iteration}: The iteration number (integer).
+##'   \item \strong{Parameter columns}: One column per parameter in
+##'     \code{rw_sd}.
+##' }
+##'
+##' @param x A \code{SimInf_if2} object.
+##' @param ... Additional arguments (currently ignored).
+##' @return A \code{data.frame} containing all particles from all
+##'     generations.
+##' @seealso \code{\link{if2}} for running the iterated filtering
+##'     analysis, and \code{\linkS4class{SimInf_if2}} for the class
+##'     definition.
+##' @method as.data.frame SimInf_if2
+##' @export
+as.data.frame.SimInf_if2 <- function(x, ...) {
+    methods::as(x, "data.frame")
+}
+
 ##' Brief summary of a \code{SimInf_if2} object
 ##'
 ##' @param object The \code{SimInf_if2} object.
