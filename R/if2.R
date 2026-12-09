@@ -56,6 +56,24 @@ setClass(
               ess = "matrix")
 )
 
+##' Check if a SimInf_if2 object is valid
+##'
+##' @param object The SimInf_if2 object to check.
+##' @noRd
+valid_SimInf_if2_object <- function(object) {
+    ## Check model
+    validObject(object@model)
+
+    errors <- valid_target(object)
+
+    if (length(errors))
+        return(errors)
+    TRUE
+}
+
+## Assign the validity method for the SimInf_if2 class.
+setValidity("SimInf_if2", valid_SimInf_if2_object)
+
 ##' Brief summary of a \code{SimInf_if2} object
 ##'
 ##' @param object The \code{SimInf_if2} object.
